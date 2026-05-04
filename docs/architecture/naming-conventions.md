@@ -1,6 +1,6 @@
 # Naming Conventions
 
-Consistent naming makes the codebase predictable. When you know the conventions, you can find any file, understand any export, and know what something does before opening it.
+Consistent naming makes the codebase predictable. When you know the conventions, you can find any file and understand any export before opening it.
 
 ## Files
 
@@ -8,7 +8,7 @@ Consistent naming makes the codebase predictable. When you know the conventions,
 |---|---|---|
 | React component | PascalCase | `OrderCard.tsx` |
 | Skeleton component | PascalCase + `.skeleton` | `OrderCard.skeleton.tsx` |
-| Hook | camelCase with `use` prefix | `useCreateOrder.ts` |
+| Mutation hook | camelCase with `use` prefix | `useCreateOrder.ts` |
 | API functions | camelCase | `ordersApi.ts` |
 | Query options | camelCase | `ordersQueries.ts` |
 | Types file | camelCase | `types.ts` |
@@ -36,43 +36,40 @@ Name components after what they **are**, not what they do or where they are used
 // Good — describes what it is
 export function OrderStatusBadge() { ... }
 
-// Bad — describes where it's used
+// Bad — describes where it is used
 export function OrderCardStatusSection() { ... }
 ```
 
 ## Skeleton Components
 
-Skeleton file names mirror the component they replace, with `.skeleton` added before the extension. This makes them easy to find and keeps them co-located.
+Skeleton file names mirror the component they replace, with `.skeleton` added before the extension. This keeps skeletons co-located and easy to find.
 
 ```
-OrderCard.tsx
-OrderCard.skeleton.tsx    ✓
+ui/
+├── OrderCard.tsx
+└── OrderCard.skeleton.tsx    ✓
 
-OrderCard.tsx
-OrderCardSkeleton.tsx     ✗  — doesn't sort together, harder to scan
-SkeletonOrderCard.tsx     ✗  — inconsistent with rest of codebase
+ui/
+├── OrderCard.tsx
+└── OrderCardSkeleton.tsx     ✗ — doesn't sort together
 ```
 
 ## Hooks
 
-All hooks start with `use`. The name describes what the hook **does** or **returns**.
+All hooks start with `use`. The name describes what the hook **does** or **returns**. Mutation hooks live in `model/`.
 
 ```ts
-// Query hooks — describe what they return
-useOrder(id)
-useOrderList(filters)
-
 // Mutation hooks — describe the action
 useCreateOrder()
 useUpdateOrder()
 useDeleteOrder()
 
-// Wizard / form hooks
+// Wizard / form hooks — describe what they manage
 useOrderWizard()
+
+// Cross-cutting hooks in shared/config/
 useFeatureFlag(name)
 ```
-
-Mutation hooks live in `hooks/`. Do not put them inside component files.
 
 ## Query Keys
 
@@ -88,7 +85,7 @@ export const orderKeys = {
 };
 ```
 
-The pattern is always: `all → scope → specifics`. This structure lets you invalidate at any level.
+The pattern is always: `all → scope → specifics`. This lets you invalidate at any level.
 
 ## Feature Flag Names
 
@@ -103,9 +100,11 @@ Feature flags are namespaced by slice using dot notation. This makes ownership c
 
 Always use kebab-case after the namespace. Never use underscores or camelCase for flag names.
 
+Flag definitions live in `shared/config/flags.ts`. See [Feature Flags](../feature-flags/index.md).
+
 ## Types
 
-Types that belong to a single slice live in `features/<name>/types.ts`. Export them from `index.ts` only if other slices or `shared/` need them.
+Types live in `model/types.ts` within their slice. Export them from `index.ts` only if other slices need them.
 
 Name types as nouns describing what they represent:
 
@@ -124,27 +123,28 @@ Use `type` over `interface` for consistency unless you need declaration merging.
 
 ## Pages
 
-Page components are named `<FeatureName>Page`:
+Page components are named `<Subject>Page`:
 
 ```
-OrderListPage.tsx
-OrderDetailPage.tsx
-CreateOrderPage.tsx
-EditOrderPage.tsx
+ui/
+├── OrderListPage.tsx
+├── OrderDetailPage.tsx
+├── CreateOrderPage.tsx
+└── EditOrderPage.tsx
 ```
 
-Pages are not reused — they exist only as the top-level component for a route. If a page component is getting large, break it into smaller components inside `components/`, not into sub-pages.
+Pages are not reused — they exist only as the top-level component for a route.
 
 ## Constants
 
-Use `SCREAMING_SNAKE_CASE` for constants that are true module-level constants:
+Use `SCREAMING_SNAKE_CASE` for module-level constants:
 
 ```ts
 const SESSION_KEY = 'order-create-wizard';
 const MAX_ITEMS_PER_ORDER = 50;
 ```
 
-Use regular `camelCase` objects for grouped constants that might change:
+Use regular `camelCase` for grouped constants that might change:
 
 ```ts
 const orderStatusLabels = {
