@@ -1,0 +1,377 @@
+import { PackageManagerTabs } from '@rspress/core/theme';
+
+# Large Object Mutations and State-Driven Routing
+
+This page covers two related problems that appear together when building multi-step journeys backed by a single large server object — a save-and-resume plan, a multi-section application, or any flow where the client owns a complex document and progressively updates it as the user works through it.
+
+1. **Nested updates** — partially updating a deeply nested object without spread operator chains
+2. **State-driven routing** — determining where the user should go next based on that object's state
+
+It also explains why we use React Query mutations rather than React Router actions for all server writes.
+
+## Why React Query Mutations, Not React Router Actions
+
+React Router v6 introduced **actions** — a server-write mechanism tied to form submissions and route changes. We do not use them. The reason is architectural: the rule in this codebase is that **React Query owns all server state**. Loaders return `null`. Components read exclusively from the React Query cache via `useSuspenseQuery`. Everything is in one place.
+
+Using Router actions for writes would split that ownership:
+
+- Router actions handle writes
+- React Query handles reads
+- After an action completes, either you use `useActionData()` (a second data source alongside the cache) or you find a way to manually trigger React Query cache invalidation from outside the React tree
+
+Neither is clean. With React Query mutations, the write and the cache update are one integrated operation — `onSuccess` calls `setQueryData` or `invalidateQueries` and the whole tree sees the new state immediately, consistently, through the same mechanism it uses for reads.
+
+There are also practical reasons:
+
+| | React Router actions | React Query mutations |
+|---|---|---|
+| Triggered by | Form submissions | Any event handler |
+| Loading state | `navigation.state` | `isPending` on the mutation |
+| Error state | `useActionData()` | `isError` / `onError` on the mutation |
+| Cache update | Manual, external | `onSuccess` — built in |
+| Works with RHF | Requires adapter | Natural — `isPending` disables the submit button |
+| Reusable outside forms | No | Yes — called from any hook or handler |
+
+---
+
+## The Problem: Deeply Nested Updates
+
+A save-and-resume endpoint returns a plan object. As the user works through the journey, pages update different parts of it and save the whole thing back.
+
+A typical update without any helpers:
+
+```ts
+// Marking one action item as agreed — three levels deep
+const updatedPlan = {
+  ...plan,
+  actionItems: plan.actionItems.map(item =>
+    item.id === actionItemId
+      ? { ...item, status: 'agreed', agreedAt: new Date().toISOString() }
+      : item
+  ),
+};
+```
+
+That is manageable. One level deeper:
+
+```ts
+// Confirming a payment amount on a nested payment action item
+const updatedPlan = {
+  ...plan,
+  actionItems: plan.actionItems.map(item =>
+    item.id === actionItemId
+      ? {
+          ...item,
+          details: {
+            ...item.details,
+            payment: {
+              ...item.details.payment,
+              confirmedAmount: amount,
+              confirmedAt: new Date().toISOString(),
+            },
+          },
+        }
+      : item
+  ),
+};
+```
+
+This pattern compounds. The deeper the structure, the more spread layers. The code becomes hard to read and easy to corrupt — missing a spread at any level silently drops fields.
+
+---
+
+## Immer for Immutable Updates
+
+[Immer](https://immerjs.github.io/immer/) solves this by letting you write updates as if you were mutating the object directly. It tracks your changes and produces a new immutable value. You never actually mutate the original.
+
+```ts
+import { produce } from 'immer';
+
+// The same nested update, with Immer
+const updatedPlan = produce(plan, draft => {
+  const item = draft.actionItems.find(i => i.id === actionItemId);
+  if (item) {
+    item.details.payment.confirmedAmount = amount;
+    item.details.payment.confirmedAt = new Date().toISOString();
+  }
+});
+```
+
+
+The draft is a proxy. Assignments to it are recorded; `produce` applies them to a new copy and returns it. The original `plan` is untouched.
+
+Install Immer:
+
+<PackageManagerTabs command="install immer" />
+
+---
+
+## The `useUpdatePlan` Hook
+
+The cleanest way to integrate Immer with React Query mutations is a single reusable hook that accepts an **Immer updater function** as its argument. The hook reads the current plan from cache, applies the updater, sends the result to the API, and updates the cache on success.
+
+```ts
+// features/financial-actions/_core/hooks/useUpdatePlan.ts
+import { produce, type Draft } from 'immer';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { savePlan } from '../api/planApi';
+import { planKeys } from '../api/planQueries';
+import type { Plan } from '../types';
+
+export function useUpdatePlan(planId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (updater: (draft: Draft<Plan>) => void) => {
+      const current = queryClient.getQueryData<Plan>(planKeys.detail(planId));
+      if (!current) throw new Error('Plan not in cache');
+      return savePlan(planId, produce(current, updater));
+    },
+
+    // Optimistic update — apply immediately, roll back on error
+    onMutate: async (updater) => {
+      await queryClient.cancelQueries({ queryKey: planKeys.detail(planId) });
+      const snapshot = queryClient.getQueryData<Plan>(planKeys.detail(planId));
+
+      queryClient.setQueryData<Plan>(planKeys.detail(planId), prev =>
+        prev ? produce(prev, updater) : prev
+      );
+
+      return { snapshot };
+    },
+
+    onError: (_err, _updater, context) => {
+      // Restore the snapshot if the save fails
+      if (context?.snapshot) {
+        queryClient.setQueryData(planKeys.detail(planId), context.snapshot);
+      }
+    },
+
+    onSuccess: (savedPlan) => {
+      // Replace the optimistic update with the confirmed server response
+      queryClient.setQueryData(planKeys.detail(planId), savedPlan);
+    },
+  });
+}
+```
+
+The optimistic update matters here because saves can be slow. The user clicks "Agree" and sees the step complete immediately — if the save fails, it rolls back and they see an error. They are never stuck staring at a spinner before the UI moves.
+
+### Using the hook in a page
+
+```tsx
+// features/financial-actions/one-off-payment/pages/OneOffPaymentConfirmPage.tsx
+import { useParams } from 'react-router-dom';
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { planQueries } from '../../_core/api/planQueries';
+import { useUpdatePlan } from '../../_core/hooks/useUpdatePlan';
+import { getNextPlanStep } from '../../_core/utils/planNavigation';
+
+export function OneOffPaymentConfirmPage() {
+  const { planId, actionItemId } = useParams<{ planId: string; actionItemId: string }>();
+  const navigate = useNavigate();
+
+  const { data: plan } = useSuspenseQuery(planQueries.detail(planId!));
+  const { mutate: updatePlan, isPending, isError } = useUpdatePlan(planId!);
+
+  const actionItem = plan.actionItems.find(i => i.id === actionItemId);
+
+  function handleConfirm() {
+    updatePlan(
+      draft => {
+        const item = draft.actionItems.find(i => i.id === actionItemId);
+        if (item) {
+          item.status = 'completed';
+          item.completedAt = new Date().toISOString();
+        }
+      },
+      {
+        onSuccess: (savedPlan) => navigate(getNextPlanStep(savedPlan)),
+      }
+    );
+  }
+
+  return (
+    <div>
+      <h1>Confirm payment of {formatCurrency(actionItem?.details.payment.amount)}</h1>
+
+      {isError && (
+        <p role="alert" className="form-error">
+          Failed to save. Please try again.
+        </p>
+      )}
+
+      <button onClick={handleConfirm} disabled={isPending}>
+        {isPending ? 'Saving...' : 'Confirm'}
+      </button>
+    </div>
+  );
+}
+```
+
+The page component never constructs spread objects. It describes **what** should change; `useUpdatePlan` handles **how**.
+
+---
+
+## State-Driven Routing
+
+After each step the user needs to go to the correct next page. That page depends on which action items are still pending, what types they are, and potentially what state they are in.
+
+The worst place to put this logic is inside a component or loader — it is hard to read, impossible to test without rendering, and duplicated across every page that needs to navigate forward.
+
+**The rule: routing logic derived from server state must be a pure function.**
+
+### `getNextPlanStep`
+
+```ts
+// features/financial-actions/_core/utils/planNavigation.ts
+import type { Plan, ActionItem } from '../types';
+
+export function getNextPlanStep(plan: Plan): string {
+  const nextItem = getNextIncompleteItem(plan);
+
+  if (!nextItem) {
+    return `/plan/${plan.id}/complete`;
+  }
+
+  return getRouteForActionItem(plan.id, nextItem);
+}
+
+// ─── helpers ──────────────────────────────────────────────────────────────────
+
+function getNextIncompleteItem(plan: Plan): ActionItem | undefined {
+  return plan.actionItems.find(
+    item => item.status === 'pending' || item.status === 'in-progress'
+  );
+}
+
+function getRouteForActionItem(planId: string, item: ActionItem): string {
+  const base = `/plan/${planId}/actions/${item.id}`;
+
+  switch (item.type) {
+    case 'one-off-payment':  return `${base}/one-off-payment`;
+    case 'regular-payment':  return `${base}/regular-payment`;
+    case 'investment-review': return `${base}/review`;
+    default:
+      return `/plan/${planId}`;
+  }
+}
+```
+
+This is plain TypeScript with no React dependency. It can be tested with a single import:
+
+```ts
+// features/financial-actions/_core/utils/planNavigation.test.ts
+import { getNextPlanStep } from './planNavigation';
+
+describe('getNextPlanStep', () => {
+  it('returns the route for the first pending action item', () => {
+    const plan = buildMockPlan({
+      actionItems: [
+        { id: 'a1', type: 'one-off-payment', status: 'completed' },
+        { id: 'a2', type: 'regular-payment', status: 'pending' },
+        { id: 'a3', type: 'investment-review', status: 'pending' },
+      ],
+    });
+
+    expect(getNextPlanStep(plan)).toBe(
+      `/plan/${plan.id}/actions/a2/regular-payment`
+    );
+  });
+
+  it('skips completed items and finds the next pending one', () => {
+    const plan = buildMockPlan({
+      actionItems: [
+        { id: 'a1', type: 'one-off-payment', status: 'completed' },
+        { id: 'a2', type: 'regular-payment', status: 'completed' },
+        { id: 'a3', type: 'investment-review', status: 'pending' },
+      ],
+    });
+
+    expect(getNextPlanStep(plan)).toBe(
+      `/plan/${plan.id}/actions/a3/review`
+    );
+  });
+
+  it('returns the complete route when all items are finished', () => {
+    const plan = buildMockPlan({
+      actionItems: [
+        { id: 'a1', type: 'one-off-payment', status: 'completed' },
+        { id: 'a2', type: 'regular-payment', status: 'completed' },
+      ],
+    });
+
+    expect(getNextPlanStep(plan)).toBe(`/plan/${plan.id}/complete`);
+  });
+});
+```
+
+All the routing rules are in one file, covered by unit tests. When the rules change — a new action type, a new terminal state — there is one place to update.
+
+---
+
+## Routing the User Back Into the Journey (Resume)
+
+When the user returns to the journey after saving, they navigate to the plan's root URL. The loader fetches the plan and redirects them to the correct step using `getNextPlanStep`. No component-level redirect logic is needed.
+
+```ts
+// features/financial-actions/routes.tsx
+{
+  path: '/plan/:planId',
+  loader: async ({ params }: LoaderFunctionArgs) => {
+    // Ensure the plan is in cache — this is the one blocking load
+    await queryClient.ensureQueryData(planQueries.detail(params.planId!));
+    const plan = queryClient.getQueryData<Plan>(planKeys.detail(params.planId!));
+    throw redirect(getNextPlanStep(plan!));
+  },
+},
+```
+
+Navigating to `/plan/abc123` always lands the user on the right step, whether they are resuming or being redirected here by another part of the app.
+
+### Guarding individual steps
+
+Each step's loader can also verify the user should be on that page. If they navigate directly to a URL that is not their current step, they are redirected to the correct one:
+
+```ts
+{
+  path: '/plan/:planId/actions/:actionItemId/one-off-payment',
+  loader: ({ params }: LoaderFunctionArgs) => {
+    const plan = queryClient.getQueryData<Plan>(planKeys.detail(params.planId!));
+    if (!plan) return null; // plan not yet loaded — page will fetch it
+
+    const correctNext = getNextPlanStep(plan);
+    const onCorrectStep = correctNext.includes(params.actionItemId!);
+
+    if (!onCorrectStep) {
+      throw redirect(correctNext);
+    }
+
+    return null;
+  },
+  element: <OneOffPaymentPage />,
+},
+```
+
+Because `getNextPlanStep` is a pure function already covered by tests, this guard is reliable and easy to reason about.
+
+---
+
+## Putting It Together
+
+The full data flow for a step in the journey:
+
+```mermaid
+flowchart TD
+    A([User clicks Confirm]) --> B[handleConfirm\nuseUpdatePlan.mutate updater]
+    B --> C[onMutate\ncancel in-flight queries\nsnapshot current cache state]
+    C --> D[Optimistic update applied\nproduce current + updater\nUI re-renders immediately]
+    D --> E[API call: savePlan]
+    E --> F{Response}
+    F -->|onSuccess| G[setQueryData savedPlan\ncache confirmed with server response]
+    G --> H([navigate\ngetNextPlanStep savedPlan])
+    F -->|onError| I[setQueryData snapshot\nroll back optimistic update]
+    I --> J([isError = true\npage shows error message])
+```
+
+No component manages the plan object shape. No loader contains routing rules. The logic is divided cleanly: `useUpdatePlan` owns the save mechanics, `getNextPlanStep` owns the routing rules, and page components wire them together.

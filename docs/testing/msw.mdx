@@ -1,0 +1,644 @@
+import { PackageManagerTabs } from '@rspress/core/theme';
+
+# Mock Service Worker (MSW)
+
+We use **Mock Service Worker (MSW)** as our single network mocking layer. The same handler definitions work in two environments:
+
+- **Local development** — a service worker intercepts requests in the browser so the frontend runs without a real backend
+- **Playwright E2E tests** — the `@msw/playwright` Playwright binding intercepts requests using MSW handlers at the network level
+
+This means mock data and response logic are defined once and shared everywhere.
+
+## Installation
+
+<PackageManagerTabs command="install msw @msw/playwright @msw/data --save-dev" />
+
+Generate the service worker script into your public directory (run once):
+
+<PackageManagerTabs
+  command={{
+    npm: 'npx msw init public/ --save',
+    yarn: 'yarn dlx msw init public/ --save',
+    pnpm: 'pnpx msw init public/ --save',
+    bun: 'bunx msw init public/ --save',
+    deno: 'dx msw init public/ --save',
+  }}
+/>
+
+Commit `public/mockServiceWorker.js` — it must be served by your dev server.
+
+## File Structure
+
+All mock-related code lives in a top-level `mocks/` directory. This is separate from `e2e/` — the mocks are shared between the dev server and Playwright.
+
+```
+mocks/
+  browser.ts                   ← setupWorker (local dev only)
+  node.ts                      ← setupServer (Playwright only)
+  handlers/
+    index.ts                   ← combines all domain handler arrays
+    bootstrap/
+      index.ts                 ← client info, metadata, feature flags, journey tracker
+      fixtures.ts              ← factory functions for bootstrap response shapes
+    orders/
+      index.ts                 ← default handlers + named variants
+      fixtures.ts              ← createOrder(), createOrderList()
+    payments/
+      index.ts
+      fixtures.ts
+    action-items/
+      index.ts
+      fixtures.ts
+  db/
+    index.ts                   ← @msw/data collections (entity lists)
+    models/
+      order.ts
+      payment.ts
+      actionItem.ts
+    seed.ts                    ← populates the db with happy-path data
+  state/
+    flow.ts                    ← module-level state for single-instance save-and-resume flows
+```
+
+**Rules:**
+
+| Rule | Why |
+|---|---|
+| One subdirectory per domain, mirroring `features/` | Easy to find; deleting a domain means deleting one folder |
+| Routing logic in `index.ts`, data shapes in `fixtures.ts` | Keeps handler files readable |
+| Named `variants` exported from the same `index.ts` | Co-located with the handler they override — no hunting |
+| `db/` for entity lists that get mutated (orders, payments) | Don't push static data through the db unnecessarily |
+| `state/` for single-instance flows replaced wholesale | Module-level variables are simpler than a single-record collection |
+| Large static JSON committed as `.json` files | Keeps TypeScript files readable; avoids noise in diffs |
+
+## Handler Pattern
+
+### Fixture factories
+
+All mock data is produced by **factory functions** that accept partial overrides. Never export a single hardcoded object and share it across handlers — the moment two tests need different shapes it becomes a problem.
+
+```ts
+// mocks/handlers/orders/fixtures.ts
+import type { Order, LineItem } from '@/features/orders'
+
+export function createLineItem(overrides: Partial<LineItem> = {}): LineItem {
+  return {
+    id: 'line-1',
+    description: 'Widget A',
+    quantity: 2,
+    unitPrice: 500,
+    ...overrides,
+  }
+}
+
+export function createOrder(overrides: Partial<Order> = {}): Order {
+  return {
+    id: 'order-1',
+    status: 'pending',
+    customer: { id: 'cust-1', name: 'Acme Corp', tier: 'enterprise' },
+    lineItems: [createLineItem()],
+    totals: { net: 1000, vat: 200, gross: 1200, currency: 'GBP' },
+    createdAt: '2026-01-15T09:00:00Z',
+    ...overrides,
+  }
+}
+
+export function createOrderList(count = 3, overrides: Partial<Order> = {}): Order[] {
+  return Array.from({ length: count }, (_, i) =>
+    createOrder({ id: `order-${i + 1}`, ...overrides })
+  )
+}
+```
+
+For **large static responses that never need programmatic variation** (e.g. a reference data endpoint returning a 400-line taxonomy), commit them as `.json` files alongside the handler and import directly:
+
+```ts
+import referenceData from './reference-data.json'
+
+http.get('/api/reference-data', () => HttpResponse.json(referenceData))
+```
+
+### Default handlers and named variants
+
+Each domain `index.ts` exports two things:
+
+1. **`*Handlers`** — the happy-path handlers registered by default
+2. **`*Variants`** — named handler overrides that tests import when they need a specific scenario
+
+```ts
+// mocks/handlers/orders/index.ts
+import { http, HttpResponse } from 'msw'
+import type { Order } from '@/features/orders'
+import { db } from '../../db'
+import { createOrder } from './fixtures'
+
+export const orderHandlers = [
+  http.get('/api/orders', () =>
+    HttpResponse.json(db.orders.findMany({}))),
+
+  http.get('/api/orders/:id', ({ params }) => {
+    const order = db.orders.findFirst({
+      where: { id: { equals: params.id as string } },
+    })
+    return order
+      ? HttpResponse.json(order)
+      : new HttpResponse(null, { status: 404 })
+  }),
+
+  http.post('/api/orders', async ({ request }) => {
+    const body = await request.json() as Partial<Order>
+    const order = db.orders.create({ ...body })
+    return HttpResponse.json(order, { status: 201 })
+  }),
+]
+
+export const orderVariants = {
+  empty:        http.get('/api/orders', () => HttpResponse.json([])),
+  serverError:  http.get('/api/orders', () => new HttpResponse(null, { status: 500 })),
+  networkError: http.get('/api/orders', () => HttpResponse.error()),
+  single:       http.get('/api/orders', () => HttpResponse.json([createOrder()])),
+}
+```
+
+The `handlers/index.ts` combines all domain arrays:
+
+```ts
+// mocks/handlers/index.ts
+import { bootstrapHandlers } from './bootstrap'
+import { orderHandlers } from './orders'
+import { paymentHandlers } from './payments'
+import { actionItemHandlers } from './action-items'
+
+export const handlers = [
+  ...bootstrapHandlers,
+  ...orderHandlers,
+  ...paymentHandlers,
+  ...actionItemHandlers,
+]
+```
+
+### Bootstrap handlers
+
+The app fires four API calls on startup whose combined responses determine the initial route. These endpoints are grouped in their own subdirectory because they always need to be registered together and are frequently overridden in routing tests.
+
+```ts
+// mocks/handlers/bootstrap/index.ts
+import { http, HttpResponse } from 'msw'
+import {
+  createClientInfo,
+  createClientMetadata,
+  createFeatureFlags,
+  createJourneyState,
+} from './fixtures'
+
+export const bootstrapHandlers = [
+  http.get('/api/client/info',     () => HttpResponse.json(createClientInfo())),
+  http.get('/api/client/metadata', () => HttpResponse.json(createClientMetadata())),
+  http.get('/api/features',        () => HttpResponse.json(createFeatureFlags())),
+  http.get('/api/journey/state',   () => HttpResponse.json(createJourneyState())),
+]
+
+export const bootstrapVariants = {
+  newCustomer: [
+    http.get('/api/journey/state', () =>
+      HttpResponse.json(createJourneyState({ stage: 'onboarding', step: 1 }))),
+  ],
+  completedJourney: [
+    http.get('/api/journey/state', () =>
+      HttpResponse.json(createJourneyState({ stage: 'complete' }))),
+  ],
+  flagsAllOff: [
+    http.get('/api/features', () =>
+      HttpResponse.json(createFeatureFlags({ all: false }))),
+  ],
+}
+```
+
+Routing tests override only the specific bootstrap endpoints they care about:
+
+```ts
+test('routes a new customer to onboarding', async ({ page, network }) => {
+  await network.use(...bootstrapVariants.newCustomer)
+  await page.goto('/')
+  await expect(page).toHaveURL('/onboarding/step-1')
+})
+
+test('routes a completed customer to the dashboard', async ({ page, network }) => {
+  await network.use(...bootstrapVariants.completedJourney)
+  await page.goto('/')
+  await expect(page).toHaveURL('/dashboard')
+})
+```
+
+## Local Development Setup
+
+### 1. Create the browser entry point
+
+```ts
+// mocks/browser.ts
+import { setupWorker } from 'msw/browser'
+import { handlers } from './handlers'
+
+export const worker = setupWorker(...handlers)
+```
+
+### 2. Conditionally start the worker in your app entry point
+
+```ts
+// src/index.tsx
+import React from 'react'
+import ReactDOM from 'react-dom/client'
+import { App } from './App'
+
+async function prepare() {
+  if (process.env.MOCK_API === 'true') {
+    const { worker } = await import('../mocks/browser')
+    await worker.start({ onUnhandledRequest: 'warn' })
+  }
+}
+
+prepare().then(() => {
+  ReactDOM.createRoot(document.getElementById('root')!).render(
+    <React.StrictMode>
+      <App />
+    </React.StrictMode>
+  )
+})
+```
+
+:::warning Awaiting `worker.start()` is required
+The app fires four bootstrap API calls the moment it mounts. If you don't `await worker.start()`, the service worker may not be registered before those requests fire — they bypass MSW entirely and hit a real (or absent) backend.
+:::
+
+`onUnhandledRequest: 'warn'` prints a warning in the browser console when a request has no matching handler. This surfaces missing handlers during development without breaking anything.
+
+### 3. Enable mocking locally
+
+Create a `.env.local` file at the root of the project (this file is gitignored):
+
+```bash
+MOCK_API=true
+```
+
+MSW will not activate in any other environment. The `process.env.MOCK_API` check is stripped by webpack's dead-code elimination in production builds — no MSW code ships.
+
+### 4. Verify it's working
+
+Start the dev server. Open the browser console — you should see:
+
+```
+[MSW] Mocking enabled.
+```
+
+If you see warnings about unhandled requests, add handlers for those endpoints.
+
+## Playwright Integration
+
+We use [`@msw/playwright`](https://github.com/mswjs/playwright) — the official MSW binding for Playwright. It wraps MSW's Node adapter in a Playwright fixture and uses `page.route()` under the hood, so network interception is scoped to the `page` instance.
+
+### Node entry point
+
+```ts
+// mocks/node.ts
+import { setupServer } from 'msw/node'
+import { handlers } from './handlers'
+
+export const server = setupServer(...handlers)
+```
+
+`@msw/playwright` handles unhandled request warnings internally — you do not need to configure `onUnhandledRequest` on `setupServer` separately.
+
+### Base fixture
+
+Every spec file imports `test` and `expect` from `e2e/fixtures/base.ts` — not from `@playwright/test` directly. The base fixture wires up MSW and resets the database before each test.
+
+```ts
+// e2e/fixtures/base.ts
+import { test as base, expect } from '@playwright/test'
+import { defineNetworkFixture } from '@msw/playwright'
+import { handlers } from '../../mocks/handlers'
+import { resetDatabase, seedDatabase } from '../../mocks/db/seed'
+
+const network = defineNetworkFixture(handlers)
+
+// Infer the fixture value type from the result of defineNetworkFixture
+type Fixtures = {
+  network: ReturnType<typeof network>
+}
+
+export const test = base.extend<Fixtures>({
+  network,
+  page: async ({ page }, use) => {
+    resetDatabase()
+    seedDatabase()
+    await use(page)
+  },
+})
+
+export { expect }
+```
+
+### Per-test handler overrides
+
+Import the variant you need and pass it to `network.use()` before navigating. MSW prepends runtime handlers — they take priority over the defaults registered in the fixture.
+
+```ts
+// e2e/orders/order-management.spec.ts
+import { test, expect } from '../fixtures/base'
+import { orderVariants } from '../../mocks/handlers/orders'
+import { bootstrapVariants } from '../../mocks/handlers/bootstrap'
+
+test('shows empty state when no orders exist', async ({ page, network }) => {
+  await network.use(orderVariants.empty)
+  await page.goto('/orders')
+  await expect(page.getByText('No orders yet')).toBeVisible()
+})
+
+test('shows error banner when orders fail to load', async ({ page, network }) => {
+  await network.use(orderVariants.serverError)
+  await page.goto('/orders')
+  await expect(page.getByRole('alert')).toContainText('Failed to load orders')
+})
+
+test('happy path — shows order list', async ({ page }) => {
+  // No network fixture needed — defaults serve the happy path
+  await page.goto('/orders')
+  await expect(page.getByRole('heading', { name: 'Orders' })).toBeVisible()
+})
+```
+
+### Concurrent and parallel test safety
+
+`@msw/playwright` scopes interception to the `page` instance. Each Playwright worker gets its own isolated network layer. `fullyParallel: true` in `playwright.config.ts` requires no changes — there is no shared server state to coordinate.
+
+The only shared state is the `@msw/data` in-memory database. The base fixture calls `resetDatabase()` and `seedDatabase()` before each test, ensuring every test starts from a consistent baseline regardless of what the previous test mutated.
+
+## Stateful Mocks with `@msw/data`
+
+Use `@msw/data` for any entity that gets **mutated** during a user flow. A `POST /api/orders` that creates an order and a subsequent `GET /api/orders` should return that new order — the same as a real backend. Without `@msw/data`, you'd have to manually synchronise state across handlers.
+
+Read-only endpoints (bootstrap metadata, reference data) don't need `@msw/data` — return a plain `HttpResponse.json()` from a fixture factory instead.
+
+### 1. Define collections
+
+Each collection lives in its own file under `mocks/db/models/`. Define the schema using Zod and import the corresponding TypeScript type from your feature slice as a **type-only import**.
+
+```ts
+// mocks/db/models/order.ts
+import { Collection } from '@msw/data'
+import { z } from 'zod'
+import type { Order } from '@/features/orders'
+
+export const orders = new Collection({
+  schema: z.object({
+    id: z.string(),
+    status: z.string(),
+    customerId: z.string(),
+    amount: z.number(),
+    createdAt: z.string(),
+  }) satisfies z.ZodType<Order>,
+})
+```
+
+**Do not import the Zod schema from your feature** — only the TypeScript type. Feature schemas often contain `.transform()`, date coercions, or `.strict()` calls that affect how data is stored and returned. Importing them into `@msw/data` would cause the mock DB to store transformed values (e.g. `Date` objects instead of ISO strings), breaking the contract with your handlers.
+
+The `satisfies z.ZodType<Order>` constraint gives you the same safety benefit: TypeScript errors at compile time if the mock schema drifts from the app type, without pulling in any runtime schema behaviour.
+
+### 2. Export collections from a single index
+
+```ts
+// mocks/db/index.ts
+import { orders } from './models/order'
+import { payments } from './models/payment'
+import { actionItems } from './models/actionItem'
+
+export const db = { orders, payments, actionItems }
+```
+
+### 3. Seed happy-path data
+
+`seedDatabase()` populates the db with enough data to render the happy path. `resetDatabase()` wipes all records — it is called by the Playwright base fixture before each test.
+
+```ts
+// mocks/db/seed.ts
+import { db } from './index'
+import { createOrder } from '../handlers/orders/fixtures'
+import { createActionItem } from '../handlers/action-items/fixtures'
+
+export function resetDatabase() {
+  // @msw/data has no deleteAll(); { contains: '' } matches every string id
+  db.orders.deleteMany({ where: { id: { contains: '' } } })
+  db.actionItems.deleteMany({ where: { id: { contains: '' } } })
+  db.payments.deleteMany({ where: { id: { contains: '' } } })
+}
+
+export function seedDatabase() {
+  db.orders.create(createOrder({ id: 'order-1', status: 'pending' }))
+  db.orders.create(createOrder({ id: 'order-2', status: 'completed' }))
+  db.actionItems.create(createActionItem({ id: 'ai-1', category: 'one-off-payment' }))
+}
+```
+
+### 4. Use the db in handlers
+
+```ts
+// mocks/handlers/action-items/index.ts
+import { http, HttpResponse } from 'msw'
+import { db } from '../../db'
+import { createActionItem } from './fixtures'
+
+export const actionItemHandlers = [
+  http.get('/api/action-items', () =>
+    HttpResponse.json(db.actionItems.findMany({}))),
+
+  http.get('/api/action-items/:id', ({ params }) => {
+    const item = db.actionItems.findFirst({
+      where: { id: { equals: params.id as string } },
+    })
+    return item
+      ? HttpResponse.json(item)
+      : new HttpResponse(null, { status: 404 })
+  }),
+
+  http.post('/api/action-items/:id/dismiss', ({ params }) => {
+    db.actionItems.update({
+      where: { id: { equals: params.id as string } },
+      data: { status: 'dismissed' },
+    })
+    return HttpResponse.json({ success: true })
+  }),
+]
+
+export const actionItemVariants = {
+  empty:       http.get('/api/action-items', () => HttpResponse.json([])),
+  serverError: http.get('/api/action-items', () => new HttpResponse(null, { status: 500 })),
+}
+```
+
+The corresponding `fixtures.ts` exports `createActionItem` and `createActionItemList`:
+
+```ts
+// mocks/handlers/action-items/fixtures.ts
+import type { ActionItem } from '@/features/action-items'
+
+export function createActionItem(overrides: Partial<ActionItem> = {}): ActionItem {
+  return {
+    id: 'ai-1',
+    title: 'Make a one-off payment of £500',
+    description: 'Your adviser recommends a one-off contribution to your ISA.',
+    category: 'one-off-payment',
+    status: 'pending',
+    amount: 500,
+    dueDate: '2026-06-01',
+    ...overrides,
+  }
+}
+
+export function createActionItemList(count = 2, overrides: Partial<ActionItem> = {}): ActionItem[] {
+  return Array.from({ length: count }, (_, i) =>
+    createActionItem({ id: `ai-${i + 1}`, ...overrides })
+  )
+}
+```
+
+Now a Playwright test that dismisses an action item and then re-fetches the list will see the updated `status: 'dismissed'` — no extra wiring required.
+
+## Save-and-Resume Flows
+
+Some user flows fetch a large deeply nested object, let the user work through multiple steps, then POST the entire object back to save progress. The right mocking tool depends on two questions — not on how large or nested the data is:
+
+1. **Can there be multiple instances at once?** — e.g. a user has several flows in progress simultaneously and can resume any of them
+2. **Does the POST replace the whole object?** — vs. patching individual fields
+
+| | Single active instance | Multiple instances |
+|---|---|---|
+| **POST replaces whole object** | Module-level variable | `@msw/data` with `z.unknown()` payload |
+| **POST patches specific fields** | Module-level variable | `@msw/data` with typed fields |
+
+### Single active instance — module-level variable
+
+When there is only one active flow per session, a module-level variable is simpler than a single-record collection. `@msw/data`'s `update` works field-by-field via predicates, which is awkward when you are replacing the whole object wholesale.
+
+Add a `mocks/state/` directory alongside `mocks/db/`:
+
+```
+mocks/
+  db/          ← @msw/data collections (entity lists)
+  state/       ← module-level variables (single active flows)
+    flow.ts
+```
+
+```ts
+// mocks/state/flow.ts
+import type { FlowData } from '@/features/flow'
+
+let state: FlowData = createDefaultFlowData()
+
+export function getFlowState(): FlowData {
+  return state
+}
+
+export function saveFlowState(data: FlowData): void {
+  state = data
+}
+
+export function resetFlowState(): void {
+  state = createDefaultFlowData()
+}
+
+function createDefaultFlowData(): FlowData {
+  return {
+    id: 'flow-1',
+    status: 'in-progress',
+    section1: { /* ... */ },
+    section2: { /* ... */ },
+  }
+}
+```
+
+```ts
+// mocks/handlers/flow/index.ts
+import { http, HttpResponse } from 'msw'
+import type { FlowData } from '@/features/flow'
+import { getFlowState, saveFlowState } from '../../state/flow'
+
+export const flowHandlers = [
+  http.get('/api/flow/:id', () =>
+    HttpResponse.json(getFlowState())),
+
+  http.post('/api/flow/:id', async ({ request }) => {
+    const body = await request.json() as FlowData
+    saveFlowState(body)
+    return HttpResponse.json(body)
+  }),
+]
+```
+
+A GET after a POST returns exactly what was saved — no extra wiring.
+
+### Multiple instances — `@msw/data` with opaque payload
+
+When a user can have several flows in progress simultaneously, `@msw/data` is appropriate because you need to look up by ID. Store the deeply nested payload as `z.unknown()` rather than modelling every nested field — the query layer only needs the top-level fields to find the right record.
+
+```ts
+// mocks/db/models/flow.ts
+import { Collection } from '@msw/data'
+import { z } from 'zod'
+import type { FlowData } from '@/features/flow'
+
+export const flows = new Collection({
+  schema: z.object({
+    id: z.string(),
+    status: z.enum(['in-progress', 'complete']),
+    data: z.unknown(), // deeply nested payload stored as-is
+  }) satisfies z.ZodType<{ id: string; status: FlowData['status']; data: unknown }>,
+})
+```
+
+```ts
+// mocks/handlers/flow/index.ts
+import { http, HttpResponse } from 'msw'
+import type { FlowData } from '@/features/flow'
+import { db } from '../../db'
+
+export const flowHandlers = [
+  http.get('/api/flow/:id', ({ params }) => {
+    const record = db.flows.findFirst({
+      where: { id: { equals: params.id as string } },
+    })
+    return record
+      ? HttpResponse.json(record.data)
+      : new HttpResponse(null, { status: 404 })
+  }),
+
+  http.post('/api/flow/:id', async ({ request, params }) => {
+    const body = await request.json() as FlowData
+    db.flows.update({
+      where: { id: { equals: params.id as string } },
+      data: { status: body.status, data: body },
+    })
+    return HttpResponse.json(body)
+  }),
+]
+```
+
+### Resetting between tests
+
+Both approaches reset the same way — add the reset call to the base fixture:
+
+```ts
+// e2e/fixtures/base.ts
+import { resetFlowState } from '../../mocks/state/flow'
+
+export const test = base.extend<Fixtures>({
+  network,
+  page: async ({ page }, use) => {
+    resetDatabase()   // clears @msw/data collections
+    resetFlowState()  // clears module-level state
+    seedDatabase()
+    await use(page)
+  },
+})
+```
+
+Playwright workers are separate Node.js processes, so each worker has its own module instance — there is no cross-worker state bleed.
