@@ -1,3 +1,0 @@
-# Slice Rules
-
-Coming soon.

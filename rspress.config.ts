@@ -11,9 +11,9 @@ export default defineConfig({
     light: "/rspress-light-logo.png",
     dark: "/rspress-dark-logo.png",
   },
-  plugins: [mermaid()],
+  plugins: [pluginLlms(), mermaid()],
   themeConfig: {
-    llmsUI: false,
+    llmsUI: true,
     socialLinks: [],
     sidebar: {
       "/": [

@@ -1,3 +1,0 @@
-# Domain Groups
-
-Coming soon.

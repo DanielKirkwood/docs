@@ -1,3 +1,0 @@
-# Aggregation Pages
-
-Coming soon.

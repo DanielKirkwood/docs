@@ -1,3 +1,0 @@
-# Vertical Slices
-
-Coming soon.
