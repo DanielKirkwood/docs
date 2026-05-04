@@ -24,9 +24,9 @@ If you are **new to the codebase**, start with [Architecture Overview](./archite
 If you are **converting a design into React code**, read [Component Design](./components/index.md) first. It walks through how to decompose a screen into components and answers the most common questions: what should be a component, when to split, whether to fetch or use props, and how to avoid prop drilling.
 
 If you are **adding a new feature**, the checklist is:
-1. Decide what it is: slice, domain group, or aggregation page?
-2. Identify or create the correct slice / domain group
-3. Define your query keys and query options (in `_core/` if shared across a domain)
+1. Decide what it is: which layer does it belong to?
+2. Identify or create the correct slice in the correct layer
+3. Define your query keys and query options in the entity's `api/` segment if shared, or the feature's `api/` segment if feature-specific
 4. Wire up a non-blocking loader
 5. Build your component with a paired skeleton
 6. Wrap each data-fetching component in `<ErrorBoundary>` + `<Suspense>`
@@ -39,11 +39,13 @@ If you are **looking up a specific pattern**, use the sidebar to jump directly t
 
 - [Component Design](./components/index.md) — Decomposing a design into components, props vs query, composition, prop drilling
 - [Architecture](./architecture/index.md) — Vertical slices, project structure, naming, rules
-  - [Vertical Slices](./architecture/vertical-slices.md) — Full annotated slice structure
-  - [Domain Groups](./architecture/domain-groups.md) — Grouping related slices with a shared `_core/`
-  - [Aggregation Pages](./architecture/aggregation-pages.md) — Homepage and dashboard widget pattern
+  - [App](./architecture/app.md) — everything that makes the app run — routing, entrypoints, global styles, providers
+  - [Pages](./architecture/pages.md) — full pages or large parts of a page in nested routing.
+  - [Widgets](./architecture/widgets.md) — large self-contained chunks of functionality or UI, usually delivering an entire use case.
+  - [Features](./architecture/features.md) — reused implementations of entire product features, i.e. actions that bring business value to the user.
+  - [Entities](./architecture/entities.md) — business entities that the project works with, like user or product.
+  - [Shared](./architecture/shared.md) — reusable functionality, especially when it’s detached from the specifics of the project/business, though not necessarily.
   - [Naming Conventions](./architecture/naming-conventions.md) — Files, components, hooks, keys
-  - [Slice Rules](./architecture/slice-rules.md) — When is something a slice? Rules and anti-patterns
 - [Data Fetching](./data-fetching/index.md) — React Query setup, query patterns, caching
 - [Loading & Skeletons](./data-fetching/loading-and-skeletons.md) — Non-blocking navigation, skeleton UX
 - [Error Handling](./data-fetching/error-handling.md) — Error boundaries, per-section errors

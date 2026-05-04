@@ -4,9 +4,9 @@ Common tasks and where to find the full documentation.
 
 ## "I need to add a new page to an existing slice"
 
-1. Create the page component in `features/<name>/pages/`
-2. Add a route entry in `features/<name>/routes.tsx` with a `prefetchQuery` loader
-3. Add a skeleton component in `features/<name>/components/` if the page fetches data
+1. Create the page component in `pages/<name>/ui/`
+2. Add a route entry in `pages/<name>/routes.tsx` with a `prefetchQuery` loader
+3. Add a skeleton component in `features/<name>/ui/` if the page fetches data
 4. Wrap data-fetching sections in `Suspense` + `ErrorBoundary` in the page
 
 See [Vertical Slices](./architecture/vertical-slices.md) and [Routing](./routing/index.md).
@@ -23,7 +23,7 @@ See [Query Patterns](./data-fetching/query-patterns.md) and [Loading & Skeletons
 ## "I need to submit data to the API"
 
 1. Add the API function to `features/<name>/api/<name>Api.ts`
-2. Create a mutation hook in `features/<name>/hooks/use<Action><Resource>.ts`
+2. Create a mutation hook in `features/<name>/model/use<Action><Resource>.ts`
 3. Call the mutation hook in your form component or button handler
 4. Invalidate or set query data in `onSuccess`
 
@@ -31,7 +31,7 @@ See [Query Patterns](./data-fetching/query-patterns.md#mutation-hooks).
 
 ## "I need to add a form"
 
-1. Create `features/<name>/components/<FormName>/`
+1. Create `features/<name>/ui/<FormName>/`
 2. Add `<FormName>.schema.ts` with Zod schema + inferred type
 3. Add `<FormName>.tsx` using `useForm`, `zodResolver`, and the mutation hook
 4. Use `FormField` from `shared/ui/form/` for inputs
@@ -50,7 +50,7 @@ See [Multi-page Forms](./forms/multi-page-forms.md).
 
 ## "I need to add a feature flag"
 
-1. Add the flag name and `data` shape to `shared/features/flags.ts`
+1. Add the flag name and `data` shape to `shared/config/flags.ts`
 2. Enable it in the flag management system
 3. Use `useFeatureFlag('your-flag-name')` in the component or loader
 
@@ -86,25 +86,23 @@ See [Error Handling](./data-fetching/error-handling.md).
 
 ## "I need to create a new slice"
 
-1. Create `features/<name>/` with the standard folder structure
-2. Add `api/`, `components/`, `hooks/`, `pages/`, `routes.tsx`, `types.ts`, `index.ts`
-3. Export `<name>Routes` from `index.ts`
-4. Import and add to the root router in `app/router.tsx`
+1. Decide which layer: `pages/`, `widgets/`, `features/`, or `entities/`
+2. Create `<layer>/<name>/` with the segments appropriate for that layer (see [Segments](./architecture/segments.md))
+3. For page slices: export routes from `index.ts` and add to `app/router.tsx`
+4. For feature slices: export public UI and model items from `index.ts`
 
-See [Vertical Slices](./architecture/vertical-slices.md).
+## "I need to share a business entity across multiple features"
 
-## "I need to group slices that share a core data entity"
+Use the entities layer:
 
-Use a domain group:
+1. Create `entities/<name>/` with `ui/`, `api/`, `model/`, and `index.ts`
+2. Define fetch functions in `entities/<name>/api/<name>Api.ts`
+3. Define query keys and query options in `entities/<name>/api/<name>Queries.ts`
+4. Define types in `entities/<name>/model/types.ts`
+5. Each feature imports from `@/entities/<name>` — never from sibling features
+6. Cache invalidation is automatically consistent because all features share the same query keys
 
-1. Create `features/<domain>/` as a container folder (not a slice itself)
-2. Add `features/<domain>/_core/` with shared API, queries, and types
-3. Create each feature slice inside the domain folder
-4. Each slice imports from `../../_core/` — never from sibling slices
-5. Create `features/<domain>/index.ts` that re-exports routes and widgets from all child slices
-6. Import from the domain `index.ts` in `app/router.tsx`
-
-See [Domain Groups](./architecture/domain-groups.md).
+See [Entities](./architecture/entities.md).
 
 ## "I have a page that shows content from many slices (homepage, dashboard)"
 
@@ -126,17 +124,17 @@ Run through this table:
 |---|---|
 | Does it have its own routes and pages? | Slice |
 | Could a team own it independently? | Slice |
-| Shared data layer for 2+ related slices? | `_core/` in a domain group |
+| Shared domain object used by 2+ features? | `entities/<name>/` |
 | Used across 5+ unrelated slices? | `shared/` |
-| Shows content from multiple slices? | Aggregation page in `app/pages/` |
-| Sub-feature always used with a parent? | Sub-folder inside the parent slice |
+| Composes content from multiple widgets? | Page in `pages/<name>/` |
+| Sub-feature always used alongside one parent feature? | Sub-folder inside the parent feature slice |
 
 See [Slice Rules](./architecture/slice-rules.md) for the full decision framework.
 
 ## "I need to add a widget to an existing slice for use on the homepage"
 
-1. Create `features/<name>/components/<Name>Widget.tsx` — self-contained with own `useSuspenseQuery`
-2. Create `features/<name>/components/<Name>Widget.skeleton.tsx` — paired skeleton
+1. Create `features/<name>/ui/<Name>Widget.tsx` — self-contained with own `useSuspenseQuery`
+2. Create `features/<name>/ui/<Name>Widget.skeleton.tsx` — paired skeleton
 3. Export both from the slice's `index.ts`
 4. Import from the slice's `index.ts` in `app/pages/HomePage.tsx`
 5. Wrap in `<ErrorBoundary>` + `<Suspense fallback={<WidgetSkeleton />}>` in the page
@@ -203,9 +201,9 @@ See [Data Fetching Overview](./data-fetching/index.md#react-query-devtools) for 
 
 | Mistake | Fix |
 |---|---|
-| Importing from another slice directly | Move the shared code to `shared/` or `_core/`, or pass as a prop |
+| Importing from another slice directly | Move the shared code to `entities/` or `shared/`, or pass as a prop |
 | Putting a homepage or dashboard in a slice | Move to `app/pages/` — use the widget pattern |
-| Duplicating query keys across related slices | Create a domain group with a shared `_core/` |
+| Duplicating query keys across related features | Move the entity data to `entities/<name>/api/` |
 | Awaiting in a slice loader | Use `prefetchQuery` (not awaited) instead |
 | Using `useQuery` instead of `useSuspenseQuery` | Switch to `useSuspenseQuery` and add Suspense boundary |
 | Putting business logic in a route loader | Move to a hook, query function, or component |
