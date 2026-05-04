@@ -30,17 +30,18 @@ export default defineConfig({
           collapsible: true,
           items: [
             { text: "Overview", link: "/architecture/index" },
-            { text: "Vertical Slices", link: "/architecture/vertical-slices" },
-            { text: "Domain Groups", link: "/architecture/domain-groups" },
-            {
-              text: "Aggregation Pages",
-              link: "/architecture/aggregation-pages",
-            },
+            { text: "App", link: "/architecture/app" },
+            { text: "Pages", link: "/architecture/pages" },
+            { text: "Widgets", link: "/architecture/widgets" },
+            { text: "Features", link: "/architecture/features" },
+            { text: "Entities", link: "/architecture/entities" },
+            { text: "Shared", link: "/architecture/shared" },
+            { text: "Segments", link: "/architecture/segments" },
+            { text: "Import Rules", link: "/architecture/import-rules" },
             {
               text: "Naming Conventions",
               link: "/architecture/naming-conventions",
             },
-            { text: "Slice Rules", link: "/architecture/slice-rules" },
           ],
         },
         {
