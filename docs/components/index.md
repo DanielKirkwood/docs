@@ -362,7 +362,7 @@ function handleCancelConfirm() {
 }
 ```
 
-### Pure functions: outside the component (or in `utils/`)
+### Pure functions: outside the component (or in `lib/`)
 
 `OrderHeader` formats the order reference for display. This function has no dependency on component state or props — it is a pure transformation:
 
@@ -378,7 +378,7 @@ export function OrderHeader({ orderId }: { orderId: string }) {
 }
 ```
 
-Defining pure functions inside the component means they are re-created on every render. More importantly, they cannot be unit tested without rendering the component. If the same function is used by more than one component, move it to `features/orders/utils/`.
+Defining pure functions inside the component means they are re-created on every render. More importantly, they cannot be unit tested without rendering the component. If the same function is used by more than one component, move it to `features/orders/lib/`.
 
 ### Short one-expression handlers: inline in JSX
 
@@ -437,7 +437,7 @@ Define a function in the component that owns the state it closes over. Do not de
 |---|---|
 | Handler that uses component state or hooks | Inside the component |
 | Pure function — transformation, formatting, parsing | Outside the component |
-| Pure function used by 2+ components | `utils/` in the slice |
+| Pure function used by 2+ components | `lib/` in the slice |
 | One-expression handler | Inline in JSX |
 | Function passed to a child | In the component that owns the state it closes over |
 
@@ -565,7 +565,7 @@ Default to `children`. Add named slot props only when the caller genuinely needs
 |---|---|
 | Uses component state or hooks | Inside the component |
 | Pure transformation or formatting | Outside the component |
-| Used by 2+ components | `utils/` in the slice |
+| Used by 2+ components | `lib/` in the slice |
 | One-expression handler | Inline in JSX |
 | Passed to a child | In the component that owns the state it closes over |
 
