@@ -19,11 +19,11 @@ Simple one-liners do not need tests. A date formatter with edge cases does. A UR
 Co-located alongside the source file with a `.test.ts` extension:
 
 ```
-features/orders/utils/
+features/orders/lib/
 ├── parseOrderFilters.ts
 └── parseOrderFilters.test.ts
 
-shared/utils/
+shared/lib/
 ├── mapServerErrors.ts
 ├── mapServerErrors.test.ts
 ├── formatCurrency.ts
@@ -35,7 +35,7 @@ shared/utils/
 **Utility function test:**
 
 ```ts
-// shared/utils/formatCurrency.test.ts
+// shared/lib/formatCurrency.test.ts
 import { formatCurrency } from './formatCurrency';
 
 describe('formatCurrency', () => {
@@ -60,7 +60,7 @@ describe('formatCurrency', () => {
 **URL search param parser:**
 
 ```ts
-// features/orders/utils/parseOrderFilters.test.ts
+// features/orders/lib/parseOrderFilters.test.ts
 import { parseOrderFilters } from './parseOrderFilters';
 
 describe('parseOrderFilters', () => {
@@ -95,7 +95,7 @@ describe('parseOrderFilters', () => {
 Testing schemas directly is valuable when the validation rules are complex or have important edge cases. Test the schema, not a form component.
 
 ```ts
-// features/orders/components/CreateOrderForm/CreateOrderForm.schema.test.ts
+// features/orders/ui/CreateOrderForm/CreateOrderForm.schema.test.ts
 import { createOrderSchema } from './CreateOrderForm.schema';
 
 describe('createOrderSchema', () => {
@@ -132,7 +132,7 @@ describe('createOrderSchema', () => {
 **`mapServerErrors` utility:**
 
 ```ts
-// shared/utils/mapServerErrors.test.ts
+// shared/lib/mapServerErrors.test.ts
 import { mapServerErrors } from './mapServerErrors';
 
 describe('mapServerErrors', () => {
@@ -175,7 +175,7 @@ Do not use `renderHook` for hooks that simply call `useSuspenseQuery` or `useMut
 ### Wizard context hook
 
 ```ts
-// features/orders/wizard/useOrderWizard.test.ts
+// features/orders/model/useOrderWizard.test.ts
 import { renderHook, act } from '@testing-library/react';
 import { OrderWizardProvider } from './OrderWizardContext';
 import { useOrderWizard } from './useOrderWizard';

@@ -61,10 +61,10 @@ Unit tests are **co-located** with the code they test. E2E tests live in a top-l
 ```
 src/
 └── features/orders/
-    ├── hooks/
+    ├── model/
     │   ├── useCreateOrder.ts
     │   └── useCreateOrder.test.ts     ← co-located unit test
-    └── utils/
+    └── lib/
         ├── parseOrderFilters.ts
         └── parseOrderFilters.test.ts  ← co-located unit test
 
@@ -72,10 +72,8 @@ e2e/                                   ← top-level, separate from src/
 ├── playwright.config.ts
 ├── fixtures/                          ← shared Playwright setup
 ├── mocks/                             ← MSW handlers + mock data
-├── financial-actions/                 ← mirrors domain structure
+├── orders/                             ← mirrors the pages/ and entities/ layer structure
 │   ├── action-items.spec.ts
-│   └── one-off-payment.spec.ts
-├── orders/
 │   └── order-management.spec.ts
 └── home.spec.ts
 ```

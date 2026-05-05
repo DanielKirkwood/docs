@@ -17,15 +17,13 @@ e2e/
 │       ├── ActionItemsPage.ts
 │       ├── OneOffPaymentPage.ts
 │       └── HomePage.ts
-├── financial-actions/
-│   ├── action-items.spec.ts
-│   └── one-off-payment.spec.ts
 ├── orders/
+│   ├── action-items.spec.ts
 │   └── order-management.spec.ts
 └── home.spec.ts
 ```
 
-The `e2e/` folder mirrors the domain structure of `features/` — tests for the `financial-actions` domain live in `e2e/financial-actions/`. This makes tests easy to find and avoids one large, unorganised spec folder.
+The `e2e/` folder mirrors the slice structure of the `pages/` and `entities/` layers — tests for the `orders` slice live in `e2e/orders/`. This makes tests easy to find and avoids one large, unorganised spec folder.
 
 ## Playwright Config
 
