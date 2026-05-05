@@ -160,7 +160,7 @@ The optimistic update matters here because saves can be slow. The user clicks "A
 ### Using the hook in a page
 
 ```tsx
-// features/financial-actions/one-off-payment/pages/OneOffPaymentConfirmPage.tsx
+// pages/one-off-payment/ui/OneOffPaymentConfirmPage.tsx
 import { useParams } from 'react-router-dom';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { planQueries } from '../../model/api/planQueries';
@@ -224,8 +224,8 @@ The worst place to put this logic is inside a component or loader — it is hard
 ### `getNextPlanStep`
 
 ```ts
-// features/financial-actions/_core/utils/planNavigation.ts
-import type { Plan, ActionItem } from '../types';
+// entities/financial-actions/lib/planNavigation.ts
+import type { Plan, ActionItem } from '../model/types';
 
 export function getNextPlanStep(plan: Plan): string {
   const nextItem = getNextIncompleteItem(plan);
@@ -261,7 +261,7 @@ function getRouteForActionItem(planId: string, item: ActionItem): string {
 This is plain TypeScript with no React dependency. It can be tested with a single import:
 
 ```ts
-// features/financial-actions/_core/utils/planNavigation.test.ts
+// entities/financial-actions/lib/planNavigation.test.ts
 import { getNextPlanStep } from './planNavigation';
 
 describe('getNextPlanStep', () => {
