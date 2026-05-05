@@ -10,7 +10,7 @@ Segments are the technical groupings within a slice. FSD defines five canonical 
 | `api/` | Fetch functions, query key factories, query option objects, route loaders |
 | `model/` | Mutation hooks, form schemas, wizard state and context, `useReducer`, business logic, types |
 | `lib/` | Pure utility functions — formatting, parsing, mapping |
-| `config/` | Feature flag definitions, constants |
+| `config/` | Module-level constants |
 
 Not every slice needs all five. Use only what the slice needs.
 
@@ -90,15 +90,15 @@ Test files are co-located: `parseOrderFilters.test.ts` sits next to `parseOrderF
 
 ## `config/`
 
-Feature flag definitions and module-level constants.
+Module-level constants — values that are fixed at module load time and used across the slice.
 
 ```ts
-// features/orders/config/featureFlags.ts
-export const ORDER_FLAGS = {
-  BULK_EXPORT: 'orders.bulk-export',
-  ENHANCED_TIMELINE: 'orders.enhanced-timeline',
-} as const;
+// features/orders/config/constants.ts
+export const ORDER_PAGE_SIZE = 25;
+export const MAX_BULK_SELECTION = 500;
 ```
+
+Feature flag names and data shapes are **not** defined here. They belong in `shared/config/flags.ts`, which is the central registry required for typed access via `useFeatureFlag`. See [Feature Flags](../feature-flags/index.md).
 
 ## Slice Root Files
 
