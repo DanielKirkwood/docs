@@ -9,7 +9,7 @@ Our feature flags are served from `/api/features`, which returns an object of fl
 All feature flags and their `data` shapes are defined in one central file. This is the single source of truth for what flags exist and what shape their data takes:
 
 ```ts
-// shared/features/flags.ts
+// shared/config/flags.ts
 
 export type FeatureFlagRegistry = {
   // orders slice flags
@@ -35,8 +35,8 @@ export type FeatureFlagName = keyof FeatureFlagRegistry;
 Flags are fetched once at app startup and cached by React Query. They are available everywhere in the application from that point on.
 
 ```ts
-// shared/features/api/featuresApi.ts
-import type { FeatureFlagName, FeatureFlagRegistry } from '../flags';
+// shared/config/featuresApi.ts
+import type { FeatureFlagName, FeatureFlagRegistry } from './flags';
 
 type RawFlag = { isEnabled: boolean; data: Record<string, unknown> };
 
@@ -50,7 +50,7 @@ export async function fetchFeatureFlags(): Promise<
 ```
 
 ```ts
-// shared/features/api/featuresQueries.ts
+// shared/config/featureQueries.ts
 import { fetchFeatureFlags } from './featuresApi';
 
 export const featureKeys = {
@@ -103,9 +103,9 @@ After the root loader resolves, every component and every slice loader can read 
 A typed hook provides safe access to any flag. TypeScript ensures you can only request flags that exist in the registry, and the `data` type is inferred from the registry automatically.
 
 ```ts
-// shared/features/useFeatureFlag.ts
+// shared/config/useFeatureFlag.ts
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { featureQueries } from './api/featuresQueries';
+import { featureQueries } from './featureQueries';
 import type { FeatureFlagName, FeatureFlagRegistry } from './flags';
 
 export function useFeatureFlag<T extends FeatureFlagName>(name: T): {
@@ -131,8 +131,8 @@ Because flags are in the cache (loaded by the root loader), `useSuspenseQuery` h
 Show or hide UI based on a flag:
 
 ```tsx
-// features/orders/components/OrderActions.tsx
-import { useFeatureFlag } from '@/shared/features/useFeatureFlag';
+// features/orders/ui/OrderActions.tsx
+import { useFeatureFlag } from '@/shared/config/useFeatureFlag';
 
 export function OrderActions({ orderId }: { orderId: string }) {
   const bulkExport = useFeatureFlag('orders.bulk-export');
@@ -159,8 +159,8 @@ export function OrderActions({ orderId }: { orderId: string }) {
 Use the `data` field to drive A/B variants or configuration:
 
 ```tsx
-// features/checkout/pages/CheckoutPage.tsx
-import { useFeatureFlag } from '@/shared/features/useFeatureFlag';
+// features/checkout/ui/CheckoutPage.tsx
+import { useFeatureFlag } from '@/shared/config/useFeatureFlag';
 
 export function CheckoutPage() {
   const { isEnabled, data } = useFeatureFlag('checkout.new-flow');
@@ -177,9 +177,9 @@ export function CheckoutPage() {
 Protect an entire route behind a flag. The loader reads from the cache synchronously (flags are already loaded):
 
 ```ts
-// features/orders/routes.tsx
+// pages/orders/routes.tsx
 import { redirect } from 'react-router-dom';
-import { featureKeys } from '@/shared/features/api/featuresQueries';
+import { featureKeys } from '@/shared/config/featureQueries';
 
 {
   path: 'bulk-export',
@@ -267,7 +267,7 @@ Flags that are never removed accumulate in the registry, making it harder to und
 
 ## Adding a New Flag — Checklist
 
-1. Add the flag name and `data` type to `shared/features/flags.ts`
+1. Add the flag name and `data` type to `shared/config/flags.ts`
 2. Enable the flag in the flag management system (backend)
 3. Use `useFeatureFlag('your-flag-name')` in your component or loader
 4. When removing the flag, delete it from `flags.ts` — TypeScript will find all usages
@@ -276,7 +276,7 @@ Flags that are never removed accumulate in the registry, making it harder to und
 
 When a flag has been fully rolled out and the old code path is no longer needed:
 
-1. Delete the flag from `shared/features/flags.ts`
+1. Delete the flag from `shared/config/flags.ts`
 2. Fix all TypeScript errors — these are every place the flag was used
 3. Remove the old code path (the `else` branch / old component)
 4. Remove the flag from the backend flag management system
@@ -289,10 +289,10 @@ Flags that are permanently enabled with no off-path are technical debt. Once a r
 
 | Concern | Location |
 |---|---|
-| Flag registry (names + data shapes) | `shared/features/flags.ts` |
-| API fetch function | `shared/features/api/featuresApi.ts` |
-| Query options | `shared/features/api/featuresQueries.ts` |
-| Consumer hook | `shared/features/useFeatureFlag.ts` |
+| Flag registry (names + data shapes) | `shared/config/flags.ts` |
+| API fetch function | `shared/config/featuresApi.ts` |
+| Query options | `shared/config/featureQueries.ts` |
+| Consumer hook | `shared/config/useFeatureFlag.ts` |
 | Initial fetch (blocking) | Root loader in `app/router.tsx` |
 | Reading in slice loaders | `queryClient.getQueryData(featureKeys.all)` |
 | Reading in components | `useFeatureFlag('flag-name')` |

@@ -42,7 +42,7 @@ Use `useNavigate` when navigation happens in response to an event that is not a 
 
 ```tsx
 import { useNavigate } from 'react-router-dom';
-import { useCreateOrder } from '../hooks/useCreateOrder';
+import { useCreateOrder } from '../model/useCreateOrder';
 
 export function CreateOrderForm() {
   const navigate = useNavigate();

@@ -9,7 +9,7 @@ Route params are the dynamic segments in a path. They identify a specific resour
 ### Defining params in route config
 
 ```tsx
-// features/orders/routes.tsx
+// pages/orders/routes.tsx
 {
   path: ':orderId',
   loader: ({ params }: LoaderFunctionArgs) => {
@@ -25,7 +25,7 @@ Route params are the dynamic segments in a path. They identify a specific resour
 Use `useParams` with a type argument to get typed access to the params for the current route:
 
 ```tsx
-// features/orders/pages/OrderDetailPage.tsx
+// pages/orders/ui/OrderDetailPage.tsx
 import { useParams } from 'react-router-dom';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { orderQueries } from '../api/ordersQueries';
@@ -130,7 +130,7 @@ Always pass an updater function to `setSearchParams` rather than constructing th
 When a page uses search params as filters, the loader needs them too so it can prefetch the right data:
 
 ```tsx
-// features/orders/routes.tsx
+// pages/orders/routes.tsx
 {
   index: true,
   loader: ({ request }: LoaderFunctionArgs) => {
@@ -151,7 +151,7 @@ The loader receives the full `request` object including the URL. Extract params 
 If the component and loader parse params differently (e.g., different defaults), you will get cache misses. Extract the parsing into a shared helper:
 
 ```ts
-// features/orders/utils/parseOrderFilters.ts
+// features/orders/lib/parseOrderFilters.ts
 export function parseOrderFilters(params: URLSearchParams) {
   return {
     status: params.get('status') ?? 'all',

@@ -10,11 +10,11 @@ The root router lives in `app/router.tsx`. It imports route definitions from eac
 // app/router.tsx
 import { createBrowserRouter } from 'react-router-dom';
 import { queryClient } from './queryClient';
-import { featureQueries } from '@/shared/features/api/featuresQueries';
+import { featureQueries } from '@/shared/config/featureQueries';
 import { AppShell } from './AppShell';
-import { orderRoutes } from '@/features/orders';
-import { dashboardRoutes } from '@/features/dashboard';
-import { authRoutes } from '@/features/auth';
+import { orderRoutes } from '@/pages/orders';
+import { dashboardRoutes } from '@/pages/dashboard';
+import { authRoutes } from '@/pages/auth';
 
 export const router = createBrowserRouter([
   {
@@ -41,13 +41,13 @@ The root `AppShell` renders the navigation, sidebar, and an `<Outlet />` where c
 Each slice defines its own routes in `routes.tsx`. The file exports a route config object (not a JSX component) that is composed into the root router.
 
 ```tsx
-// features/orders/routes.tsx
+// pages/orders/routes.tsx
 import type { LoaderFunctionArgs } from 'react-router-dom';
 import { queryClient } from '@/app/queryClient';
 import { orderQueries } from './api/ordersQueries';
-import { OrderListPage } from './pages/OrderListPage';
-import { OrderDetailPage } from './pages/OrderDetailPage';
-import { CreateOrderPage } from './pages/CreateOrderPage';
+import { OrderListPage } from './ui/OrderListPage';
+import { OrderDetailPage } from './ui/OrderDetailPage';
+import { CreateOrderPage } from './ui/CreateOrderPage';
 
 export const orderRoutes = {
   path: 'orders',
@@ -171,7 +171,7 @@ loader: async ({ params }: LoaderFunctionArgs) => {
 Use nested routes for shared layouts within a slice. For example, the order wizard wraps its child pages in a provider:
 
 ```tsx
-// features/orders/routes.tsx
+// pages/orders/routes.tsx
 {
   path: 'create',
   element: (
@@ -193,7 +193,7 @@ The `OrderWizardProvider` mounts once and stays alive as the user navigates betw
 
 | Concern | Where it lives |
 |---|---|
-| Route definitions | `features/<name>/routes.tsx` |
+| Route definitions | `pages/<name>/routes.tsx` |
 | Route composition | `app/router.tsx` |
 | Data prefetch | Loader (non-blocking, `prefetchQuery`) |
 | Feature flag block | Root loader only (`ensureQueryData`) |
