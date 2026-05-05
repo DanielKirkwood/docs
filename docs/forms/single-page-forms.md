@@ -38,7 +38,7 @@ Write validation messages as part of the schema, not in the component. The schem
 The mutation hook handles the API call and cache update. It lives in `model/` and is independent of any specific form.
 
 ```ts
-// features/orders/modelfeatures/orders/model/useCreateOrder.ts
+// features/orders/model/useCreateOrder.ts
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { createOrder } from '../api/ordersApi';

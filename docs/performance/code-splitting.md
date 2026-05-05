@@ -110,6 +110,8 @@ React Router v6's `<Link>` component triggers navigation — and therefore any l
 The manual approach below is required for v6.
 :::
 
+See [Navigation](../routing/navigation.md) for full `<Link>` and `useNavigate` documentation.
+
 Preloading starts the chunk download before the user clicks by calling the dynamic `import()` on hover. By the time they click, the chunk is already in the browser cache.
 
 ```tsx

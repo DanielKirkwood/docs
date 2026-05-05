@@ -116,6 +116,10 @@ Use `ensureQueryData` in the loader when you want errors to surface as page-leve
 }
 ```
 
+:::tip Implementing error predicates
+`isNotFoundError` and `isForbiddenError` are utility functions defined in `shared/lib/` or a feature's `lib/` segment. Their implementation depends on how your API signals these conditions — typically by checking the HTTP status code or a specific field on the thrown error object. See [HTTP Client](../http-client/index.md) for how API errors are shaped in this codebase.
+:::
+
 :::info Choosing between section error and page error
 Use a **section error boundary** when: other parts of the page are still useful, the error is recoverable, or it's a non-critical section (e.g. a sidebar widget).
 

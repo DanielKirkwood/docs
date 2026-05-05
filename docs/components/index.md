@@ -2,6 +2,17 @@
 
 When you open a Figma design and need to turn it into React code, you face a sequence of decisions that are easy to get wrong — not because any one of them is hard, but because they build on each other. This page walks through that sequence using a single example design, making each decision at the moment it naturally arises.
 
+## What This Page Covers
+
+| Step | Decision |
+|---|---|
+| Step 1 | What should be a component? |
+| Step 2 | When to split further |
+| Step 3 | Props or `useSuspenseQuery`? |
+| Step 4 | Composition vs `children` |
+| Step 5 | Where should functions be defined? |
+| Step 6 | Prop drilling |
+
 ## The Design
 
 We are building an order detail page. The design shows:
@@ -572,3 +583,10 @@ Default to `children`. Add named slot props only when the caller genuinely needs
 ### Prop drilling
 
 Two levels of passing is normal. Three or more: restructure first, then composition, then self-fetch, then Context (UI state only — never for server data).
+
+## Further Reading
+
+- [Data Fetching](../data-fetching/index.md) — `useSuspenseQuery`, query option objects, Suspense boundaries
+- [Loading & Skeletons](../data-fetching/loading-and-skeletons.md) — pairing components with skeleton components
+- [Forms](../forms/index.md) — React Hook Form, Zod schemas, mutation hooks
+- [UI State](../ui-state/index.md) — `useState`, `useReducer`, Context, custom hooks

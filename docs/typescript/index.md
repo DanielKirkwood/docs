@@ -39,7 +39,7 @@ When the schema changes, the derived type updates automatically. A manually writ
 Each slice owns its domain types in a `types.ts` file at the slice root. These are the types that describe the data returned from the API.
 
 ```ts
-// features/orders/types.ts
+// features/orders/model/types.ts
 
 export type OrderStatus = 'draft' | 'pending' | 'shipped' | 'cancelled';
 

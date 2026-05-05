@@ -2,6 +2,10 @@
 
 A dependent query is one that cannot run until it has data from a previous query. The classic example: you need to load a user's profile before you can fetch their team's details, because the team ID lives on the profile.
 
+:::tip This is the one case where `useQuery` is correct
+The [Data Fetching Overview](./index.md) recommends `useSuspenseQuery` for all data-fetching components. Dependent queries are the exception. `useSuspenseQuery` always suspends until data is available — if both queries suspended at the same time, the second could never start while the first was still in flight. Using `useQuery` for the dependent query lets the first query suspend normally, and the second starts only once its prerequisite data is available.
+:::
+
 ## The `enabled` Option
 
 React Query's `enabled` option controls whether a query is allowed to run. Setting it to `false` keeps the query idle — it will not fetch until `enabled` becomes `true`.

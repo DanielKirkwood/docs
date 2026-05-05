@@ -39,6 +39,8 @@ export async function apiGet<T>(url: string): Promise<T> {
 }
 ```
 
+See [HTTP Client](../http-client/index.md) for full documentation on the shared HTTP client — request headers, error handling, and how entity and feature `api/` files use it.
+
 ## `lib/`
 
 Pure utility functions — formatting, parsing, mapping. These have no React dependency and no business domain knowledge.

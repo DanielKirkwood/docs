@@ -18,13 +18,6 @@ export default defineConfig({
     sidebar: {
       "/": [
         { text: "Introduction", link: "/" },
-        { text: "Quick Reference", link: "/quick-reference" },
-        { text: "Additional Resources", link: "/resources" },
-        {
-          text: "Component Design",
-          collapsible: true,
-          items: [{ text: "Decomposing a Design", link: "/components/index" }],
-        },
         {
           text: "Architecture",
           collapsible: true,
@@ -45,9 +38,14 @@ export default defineConfig({
           ],
         },
         {
-          text: "TypeScript Patterns",
+          text: "Component Design",
           collapsible: true,
-          items: [{ text: "Overview", link: "/typescript/index" }],
+          items: [{ text: "Decomposing a Design", link: "/components/index" }],
+        },
+        {
+          text: "HTTP Client",
+          collapsible: true,
+          items: [{ text: "Overview", link: "/http-client/index" }],
         },
         {
           text: "Data Fetching",
@@ -71,11 +69,6 @@ export default defineConfig({
           ],
         },
         {
-          text: "UI State",
-          collapsible: true,
-          items: [{ text: "Overview", link: "/ui-state/index" }],
-        },
-        {
           text: "Routing",
           collapsible: true,
           items: [
@@ -83,6 +76,11 @@ export default defineConfig({
             { text: "Route & Search Params", link: "/routing/params" },
             { text: "Navigation", link: "/routing/navigation" },
           ],
+        },
+        {
+          text: "UI State",
+          collapsible: true,
+          items: [{ text: "Overview", link: "/ui-state/index" }],
         },
         {
           text: "Forms",
@@ -99,6 +97,11 @@ export default defineConfig({
           text: "Feature Flags",
           collapsible: true,
           items: [{ text: "Overview", link: "/feature-flags/index" }],
+        },
+        {
+          text: "TypeScript Patterns",
+          collapsible: true,
+          items: [{ text: "Overview", link: "/typescript/index" }],
         },
         {
           text: "Performance",
@@ -119,6 +122,8 @@ export default defineConfig({
             { text: "Mock Service Worker (MSW)", link: "/testing/msw" },
           ],
         },
+        { text: "Quick Reference", link: "/quick-reference" },
+        { text: "Additional Resources", link: "/resources" },
       ],
     },
   },

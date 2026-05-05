@@ -33,30 +33,45 @@ If you are **adding a new feature**, the checklist is:
 7. Add forms if needed
 8. Gate behind a feature flag if needed
 
-If you are **looking up a specific pattern**, use the sidebar to jump directly to the relevant section.
+If you are **looking up a specific pattern**, use the sidebar to jump directly to the relevant section, or see the [Quick Reference](./quick-reference.md) for a one-page summary of common tasks and decisions.
 
 ## Sections
 
-- [Component Design](./components/index.md) — Decomposing a design into components, props vs query, composition, prop drilling
 - [Architecture](./architecture/index.md) — FSD layers, project structure, segment naming, import rules
-  - [App](./architecture/app.md) — everything that makes the app run — routing, entrypoints, global styles, providers
-  - [Pages](./architecture/pages.md) — full pages or large parts of a page in nested routing.
-  - [Widgets](./architecture/widgets.md) — large self-contained chunks of functionality or UI, usually delivering an entire use case.
-  - [Features](./architecture/features.md) — reused implementations of entire product features, i.e. actions that bring business value to the user.
-  - [Entities](./architecture/entities.md) — business entities that the project works with, like user or product.
-  - [Shared](./architecture/shared.md) — reusable functionality, especially when it’s detached from the specifics of the project/business, though not necessarily.
-  - [Naming Conventions](./architecture/naming-conventions.md) — Files, components, hooks, keys
+  - [App](./architecture/app.md) — routing, providers, global config
+  - [Pages](./architecture/pages.md) — route-level composition, loaders, Suspense
+  - [Widgets](./architecture/widgets.md) — self-contained blocks for use on pages
+  - [Features](./architecture/features.md) — product functionality, forms, mutations, wizards
+  - [Entities](./architecture/entities.md) — business domain objects
+  - [Shared](./architecture/shared.md) — project-agnostic code
+  - [Segments](./architecture/segments.md) — ui/, api/, model/, lib/, config/ reference
+  - [Import Rules](./architecture/import-rules.md) — downward-only imports, slice isolation, public API
+  - [Naming Conventions](./architecture/naming-conventions.md) — file, component, and hook naming
+- [Component Design](./components/index.md) — Decomposing a design into components, props vs query, composition, prop drilling
+- [HTTP Client](./http-client/index.md) — Base fetch layer used by entity and feature API functions
 - [Data Fetching](./data-fetching/index.md) — React Query setup, query patterns, caching
-- [Loading & Skeletons](./data-fetching/loading-and-skeletons.md) — Non-blocking navigation, skeleton UX
-- [Error Handling](./data-fetching/error-handling.md) — Error boundaries, per-section errors
+  - [Query Patterns](./data-fetching/query-patterns.md) — query key factories, query option objects, mutation hooks
+  - [Dependent Queries](./data-fetching/dependent-queries.md) — queries that depend on data from another query
+  - [Loading & Skeletons](./data-fetching/loading-and-skeletons.md) — non-blocking navigation, skeleton UX
+  - [Error Handling](./data-fetching/error-handling.md) — error boundaries, per-section errors
+  - [Large Object Mutations](./data-fetching/large-object-mutations.md) — Immer, optimistic updates, state-driven routing
 - [Routing](./routing/index.md) — React Router setup, loaders, route composition
-- [Forms](./forms/index.md) — React Hook Form, Zod schemas, mutations
-- [Multi-page Forms](./forms/multi-page-forms.md) — Wizard pattern across routes
-- [Feature Flags](./feature-flags/index.md) — Flag registry, typed hooks, routing guards
+  - [Route & Search Params](./routing/params.md) — route params, filter state in the URL
+  - [Navigation](./routing/navigation.md) — Link, NavLink, useNavigate, history replacement
 - [UI State](./ui-state/index.md) — useState, useReducer, Context, custom hooks
+- [Forms](./forms/index.md) — React Hook Form, Zod schemas, mutations
+  - [Single-page Forms](./forms/single-page-forms.md) — standard forms, edit forms, server errors
+  - [Multi-page Forms](./forms/multi-page-forms.md) — wizard pattern across routes
+  - [Dynamic Field Arrays](./forms/field-arrays.md) — useFieldArray, add/remove rows
+  - [Async Validation](./forms/async-validation.md) — server-side field validation
+- [Feature Flags](./feature-flags/index.md) — flag registry, typed hooks, routing guards
 - [TypeScript](./typescript/index.md) — Zod-inferred types, discriminated unions, utility types
-- [Performance](./performance/index.md) — Code splitting, memoization, bundle analysis
-- [Testing](./testing/index.md) — Philosophy, what to test and how
+- [Performance](./performance/index.md) — code splitting, memoization, bundle analysis
+  - [Code Splitting](./performance/code-splitting.md) — lazy loading route components and heavy dependencies
+  - [Rendering & Lists](./performance/rendering.md) — memoization, preventing re-renders, virtualizing long lists
+- [Testing](./testing/index.md) — philosophy, what to test and how
   - [Unit Tests](./testing/unit-tests.md) — Jest for utilities, `renderHook` for hooks
   - [Playwright Tests](./testing/playwright.md) — E2E flows, MSW, page object models
-- [Quick Reference](./quick-reference.md) — Common tasks and decision shortcuts
+  - [Mock Service Worker (MSW)](./testing/msw.md) — handler structure, local dev setup, Playwright integration
+- [Quick Reference](./quick-reference.md) — common tasks and decision shortcuts
+- [Additional Resources](./resources.md) — external links for going deeper

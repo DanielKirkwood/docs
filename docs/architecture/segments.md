@@ -113,7 +113,7 @@ export { useCreateOrder } from './model/useCreateOrder';
 export type { CreateOrderPayload } from './model/types';
 ```
 
-**`routes.tsx`** — route definitions for this page slice. Only page-layer slices have this file. It is consumed by `app/router.tsx`.
+**`routes.tsx`** — route definitions for this page slice. Only page-layer slices have this file. It is consumed by `app/router.tsx`. See [Routing](../routing/index.md) for the full route definition and loader pattern.
 
 ## Which Layers Use Which Segments
 
