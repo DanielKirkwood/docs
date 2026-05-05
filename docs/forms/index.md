@@ -20,13 +20,13 @@ Forms are components within their slice, with schemas co-located alongside them:
 
 ```
 features/orders/
-├── components/
+├── ui/
 │   └── CreateOrderForm/
-│       ├── CreateOrderForm.tsx          # form component
-│       ├── CreateOrderForm.schema.ts    # Zod schema + inferred types
+│       ├── CreateOrderForm.tsx
+│       ├── CreateOrderForm.schema.ts
 │       └── index.ts
-└── hooks/
-    └── useCreateOrder.ts                # mutation hook
+└── model/
+    └── useCreateOrder.ts
 ```
 
 The schema lives next to the form — not in `types.ts`. Form shape and validation rules change together, so they belong together.

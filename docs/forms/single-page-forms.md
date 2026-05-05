@@ -7,7 +7,7 @@ This covers the standard form pattern: a form on one page that validates client-
 The schema lives next to the form component. It defines the shape of the form data and all validation rules. TypeScript types are inferred from the schema — do not write them manually.
 
 ```ts
-// features/orders/components/CreateOrderForm/CreateOrderForm.schema.ts
+// features/orders/ui/CreateOrderForm/CreateOrderForm.schema.ts
 import { z } from 'zod';
 
 export const createOrderSchema = z.object({
@@ -35,14 +35,14 @@ Write validation messages as part of the schema, not in the component. The schem
 
 ## Step 2 — Define the Mutation Hook
 
-The mutation hook handles the API call and cache update. It lives in `hooks/` and is independent of any specific form.
+The mutation hook handles the API call and cache update. It lives in `model/` and is independent of any specific form.
 
 ```ts
-// features/orders/hooks/useCreateOrder.ts
+// features/orders/modelfeatures/orders/model/useCreateOrder.ts
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { createOrder } from '../api/ordersApi';
-import { orderKeys } from '../api/ordersQueries';
+import { orderKeys } from '@/entities/order/api/ordersQueries'
 
 export function useCreateOrder() {
   const queryClient = useQueryClient();
@@ -62,13 +62,13 @@ export function useCreateOrder() {
 The form component wires RHF to the mutation. It uses `zodResolver` to connect the Zod schema to RHF's validation.
 
 ```tsx
-// features/orders/components/CreateOrderForm/CreateOrderForm.tsx
+// features/orders/ui/CreateOrderForm/CreateOrderForm.tsx
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate } from 'react-router-dom';
 import { createOrderSchema, type CreateOrderFormData } from './CreateOrderForm.schema';
-import { useCreateOrder } from '../../hooks/useCreateOrder';
-import { mapServerErrors } from '@/shared/utils/mapServerErrors';
+import { useCreateOrder } from '../../model/useCreateOrder';
+import { mapServerErrors } from '@/shared/lib/mapServerErrors';
 import { FormField } from '@/shared/ui/form/FormField';
 
 export function CreateOrderForm() {
@@ -131,7 +131,7 @@ export function CreateOrderForm() {
 When the API returns field-level validation errors, map them back to the form fields using the shared `mapServerErrors` utility. This ensures server validation errors appear next to the correct fields, just like client validation errors.
 
 ```ts
-// shared/utils/mapServerErrors.ts
+// shared/lib/mapServerErrors.ts
 import type { FieldValues, Path, UseFormSetError } from 'react-hook-form';
 
 export function mapServerErrors<T extends FieldValues>(
@@ -175,12 +175,12 @@ Edit forms follow the same pattern as create forms. The difference is that `defa
 The page fetches the entity and passes it as `defaultValues` to the form. This keeps the form component reusable — it does not care whether it is creating or editing.
 
 ```tsx
-// features/orders/pages/EditOrderPage.tsx
+// pages/orders/ui/EditOrderPage.tsx
 import { Suspense } from 'react';
 import { useParams } from 'react-router-dom';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { orderQueries } from '../api/ordersQueries';
-import { EditOrderForm } from '../components/EditOrderForm';
+import { EditOrderForm } from '../ui/EditOrderForm';
 
 function EditOrderFormLoader() {
   const { orderId } = useParams<{ orderId: string }>();
@@ -211,11 +211,11 @@ export function EditOrderPage() {
 ```
 
 ```tsx
-// features/orders/components/EditOrderForm/EditOrderForm.tsx
+// features/orders/ui/EditOrderForm/EditOrderForm.tsx
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { createOrderSchema, type CreateOrderFormData } from '../CreateOrderForm/CreateOrderForm.schema';
-import { useUpdateOrder } from '../../hooks/useUpdateOrder';
+import { useUpdateOrder } from '../../model/useUpdateOrder';
 
 interface EditOrderFormProps {
   orderId: string;

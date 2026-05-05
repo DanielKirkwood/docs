@@ -7,7 +7,7 @@ Some forms have a variable number of inputs — for example, an order form where
 Define the repeating item as a nested object inside an array. All validation is declared on the schema — no special treatment needed for arrays:
 
 ```ts
-// features/orders/components/CreateOrderForm/CreateOrderForm.schema.ts
+// features/orders/ui/CreateOrderForm/CreateOrderForm.schema.ts
 import { z } from 'zod';
 
 export const createOrderSchema = z.object({
@@ -36,7 +36,7 @@ Call `useFieldArray` with the form's `control` and the name of the array field. 
 - `remove` — remove an item by index
 
 ```tsx
-// features/orders/components/CreateOrderForm/CreateOrderForm.tsx
+// features/orders/ui/CreateOrderForm/CreateOrderForm.tsx
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { createOrderSchema, type CreateOrderFormData } from './CreateOrderForm.schema';

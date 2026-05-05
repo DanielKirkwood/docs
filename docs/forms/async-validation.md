@@ -79,7 +79,7 @@ const form = useForm<CreateAccountFormData>({
 If you must use `onChange`, debounce the API call:
 
 ```ts
-import { debounce } from '@/shared/utils/debounce';
+import { debounce } from '@/shared/lib/debounce';
 
 const checkUsername = debounce(async (value: string) => {
   return checkUsernameAvailable(value);

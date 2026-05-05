@@ -32,11 +32,11 @@ The wizard provider mounts at the parent route (`/orders/create`) and stays moun
 
 ```
 features/orders/
-├── wizard/
+├── model/
 │   ├── orderWizardTypes.ts        # types for each step's data
 │   ├── OrderWizardContext.tsx     # context + provider
 │   └── useOrderWizard.ts          # consumer hook
-├── components/
+├── ui/
 │   ├── OrderDetailsForm/
 │   │   ├── OrderDetailsForm.tsx
 │   │   ├── OrderDetailsForm.schema.ts
@@ -46,11 +46,12 @@ features/orders/
 │   │   ├── ShippingForm.schema.ts
 │   │   └── index.ts
 │   └── OrderReviewSummary.tsx
-├── pages/
-│   ├── OrderDetailsPage.tsx        # step 1
-│   ├── ShippingPage.tsx            # step 2
-│   └── ReviewPage.tsx              # step 3 — only page that submits
 └── routes.tsx
+
+pages/orders/ui/
+├── OrderDetailsPage.tsx        # step 1
+├── ShippingPage.tsx            # step 2
+└── ReviewPage.tsx              # step 3 — only page that submits
 ```
 
 ## Step 1 — Wizard Types
@@ -58,7 +59,7 @@ features/orders/
 Define types for each step's form data separately. The wizard accumulates them:
 
 ```ts
-// features/orders/wizard/orderWizardTypes.ts
+// features/orders/model/orderWizardTypes.ts
 
 export type OrderDetailsData = {
   customerId: string;
@@ -84,7 +85,7 @@ export type OrderWizardData = {
 The context holds accumulated data in React state. No external storage is used.
 
 ```tsx
-// features/orders/wizard/OrderWizardContext.tsx
+// features/orders/model/OrderWizardContext.tsx
 import { createContext, useState, useCallback } from 'react';
 import type { OrderWizardData, OrderDetailsData, ShippingData } from './orderWizardTypes';
 
@@ -125,7 +126,7 @@ export function OrderWizardProvider({ children }: { children: React.ReactNode })
 ```
 
 ```ts
-// features/orders/wizard/useOrderWizard.ts
+// features/orders/model/useOrderWizard.ts
 import { useContext } from 'react';
 import { OrderWizardContext } from './OrderWizardContext';
 
@@ -142,7 +143,7 @@ The parent route mounts the provider. All wizard pages are children — the prov
 
 ```tsx
 // features/orders/routes.tsx
-import { OrderWizardProvider } from './wizard/OrderWizardContext';
+import { OrderWizardProvider } from './model/OrderWizardContext';
 
 export const orderRoutes = {
   path: 'orders',
@@ -171,15 +172,15 @@ export const orderRoutes = {
 Uses its own RHF form. On submit, saves to the wizard context and navigates forward. `defaultValues` reads from the context so data is restored if the user navigates back.
 
 ```tsx
-// features/orders/pages/OrderDetailsPage.tsx
+// pages/orders/ui/OrderDetailsPage.tsx
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate } from 'react-router-dom';
-import { useOrderWizard } from '../wizard/useOrderWizard';
+import { useOrderWizard } from '../../features/orders/model/useOrderWizard';
 import {
   orderDetailsSchema,
   type OrderDetailsFormData,
-} from '../components/OrderDetailsForm/OrderDetailsForm.schema';
+} from '../../features/orders/ui/OrderDetailsForm/OrderDetailsForm.schema';
 import { FormField } from '@/shared/ui/form/FormField';
 
 export function OrderDetailsPage() {
@@ -216,15 +217,15 @@ export function OrderDetailsPage() {
 Same pattern as page 1. Includes a guard — if step 1 was not completed (e.g. the user navigated directly to the URL), redirect back to step 1.
 
 ```tsx
-// features/orders/pages/ShippingPage.tsx
+// pages/orders/ui/ShippingPage.tsx
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useOrderWizard } from '../wizard/useOrderWizard';
+import { useOrderWizard } from '../../features/orders/model/useOrderWizard';
 import {
   shippingSchema,
   type ShippingFormData,
-} from '../components/ShippingForm/ShippingForm.schema';
+} from '../../features/orders/ui/ShippingForm/ShippingForm.schema';
 import { FormField } from '@/shared/ui/form/FormField';
 
 export function ShippingPage() {
@@ -265,11 +266,11 @@ export function ShippingPage() {
 The review page has no form. It reads the accumulated wizard data and fires the mutation. This is the only page that touches the network.
 
 ```tsx
-// features/orders/pages/ReviewPage.tsx
+// pages/orders/ui/ReviewPage.tsx
 import { Navigate, useNavigate } from 'react-router-dom';
-import { useOrderWizard } from '../wizard/useOrderWizard';
-import { useCreateOrder } from '../hooks/useCreateOrder';
-import { OrderReviewSummary } from '../components/OrderReviewSummary';
+import { useOrderWizard } from '../../features/orders/model/useOrderWizard';
+import { useCreateOrder } from '../../features/orders/model/useCreateOrder';
+import { OrderReviewSummary } from '../../features/orders/ui/OrderReviewSummary';
 
 export function ReviewPage() {
   const navigate = useNavigate();
@@ -385,7 +386,7 @@ const handleBack = () => {
 ### Full example
 
 ```ts
-// features/orders/wizard/orderWizardTypes.ts
+// features/orders/model/orderWizardTypes.ts
 // Same types as the context pattern — no change needed
 export type OrderWizardState = {
   orderDetails?: OrderDetailsData;
@@ -395,9 +396,9 @@ export type OrderWizardState = {
 ```
 
 ```tsx
-// features/orders/pages/OrderDetailsPage.tsx
+// pages/orders/ui/OrderDetailsPage.tsx
 import { useLocation, useNavigate } from 'react-router-dom';
-import type { OrderWizardState } from '../wizard/orderWizardTypes';
+import type { OrderWizardState } from '../../features/orders/model/orderWizardTypes';
 
 export function OrderDetailsPage() {
   const navigate = useNavigate();
@@ -431,9 +432,9 @@ export function OrderDetailsPage() {
 ```
 
 ```tsx
-// features/orders/pages/ShippingPage.tsx
+// pages/orders/ui/ShippingPage.tsx
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import type { OrderWizardState } from '../wizard/orderWizardTypes';
+import type { OrderWizardState } from '../../features/orders/model/orderWizardTypes';
 
 export function ShippingPage() {
   const navigate = useNavigate();
@@ -483,9 +484,9 @@ export function ShippingPage() {
 ```
 
 ```tsx
-// features/orders/pages/ReviewPage.tsx
+// pages/orders/ui/ReviewPage.tsx
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import type { OrderWizardState } from '../wizard/orderWizardTypes';
+import type { OrderWizardState } from '../../features/orders/model/orderWizardTypes';
 
 export function ReviewPage() {
   const navigate = useNavigate();
