@@ -101,9 +101,10 @@ Use `ensureQueryData` in the loader when you want errors to surface as page-leve
 {
   path: ':orderId',
   loader: async ({ params }: LoaderFunctionArgs) => {
+    const { orderId } = orderDetailParams.parse(params);
     try {
       // Block and throw on error — React Router catches and renders errorElement
-      await queryClient.ensureQueryData(orderQueries.detail(params.orderId!));
+      await queryClient.ensureQueryData(orderQueries.detail(orderId));
     } catch (error) {
       if (isNotFoundError(error)) throw new Response('Not Found', { status: 404 });
       if (isForbiddenError(error)) throw new Response('Forbidden', { status: 403 });

@@ -7,14 +7,15 @@ The simplest way to use React Query is to define the query inline:
 ```tsx
 // ✗ Avoid — query defined inline in a component
 export function OrderDetailPage({ orderId }: { orderId: string }) {
+  const { api } = useApi();
   const { data } = useSuspenseQuery({
     queryKey: ['orders', 'detail', orderId],
-    queryFn: () => fetchOrder(orderId),
+    queryFn: () => fetchOrder(api, orderId),
   });
 }
 ```
 
-This works, but it has a problem: the query key is a string literal in one place, and if a route loader needs to prefetch the same data, it has to duplicate that key. Duplication leads to cache misses and inconsistency.
+This works, but it has two problems: the query key is a string literal that must be duplicated anywhere the same data is needed (e.g. a route loader prefetching it), and `api` has to be pulled from context and threaded into every `queryFn` manually. Both lead to inconsistency as the codebase grows.
 
 We solve this with two patterns: **query key factories** and **query option objects**.
 
@@ -67,21 +68,24 @@ A query option object bundles the key, function, and options together so they ca
 ```ts
 // entities/order/api/ordersQueries.ts
 import { queryOptions } from '@tanstack/react-query';
+import { getApi } from '@/shared/api/client';
 import { fetchOrder, fetchOrders } from './ordersApi';
 
 export const orderQueries = {
   list: (filters: OrderFilters) => queryOptions({
     queryKey: orderKeys.list(filters),
-    queryFn: () => fetchOrders(filters),
+    queryFn: () => fetchOrders(getApi(), filters),
     staleTime: 30_000,
   }),
   detail: (id: string) => queryOptions({
     queryKey: orderKeys.detail(id),
-    queryFn: () => fetchOrder(id),
+    queryFn: () => fetchOrder(getApi(), id),
     staleTime: 60_000,
   }),
 };
 ```
+
+`getApi()` is called lazily inside the `queryFn` closure — at the time the function is defined, `api` may not yet be initialised, but by the time any query actually runs, `initApi` will have been called. See [HTTP Client](../http-client/index.md) for the `initApi`/`getApi` pattern.
 
 Wrapping with `queryOptions` is a no-op at runtime but gives React Query's TypeScript generics the information they need to infer return types correctly through `useSuspenseQuery`, `prefetchQuery`, and `setQueryData`. `orderKeys` is still needed alongside it — `queryOptions` does not help with partial-prefix invalidation, so `invalidateQueries({ queryKey: orderKeys.lists() })` still relies on the key factory.
 
@@ -106,14 +110,14 @@ export const orderQueries = {
   // Order lists change often — 30 second freshness
   list: (filters: OrderFilters) => queryOptions({
     queryKey: orderKeys.list(filters),
-    queryFn: () => fetchOrders(filters),
+    queryFn: () => fetchOrders(getApi(), filters),
     staleTime: 30_000,
   }),
 
   // Individual orders are read often but rarely updated — 60 second freshness
   detail: (id: string) => queryOptions({
     queryKey: orderKeys.detail(id),
-    queryFn: () => fetchOrder(id),
+    queryFn: () => fetchOrder(getApi(), id),
     staleTime: 60_000,
   }),
 };
@@ -127,7 +131,11 @@ staleTime: 10 * 60_000  // 10 minutes
 
 ## Mutation Hooks
 
-Mutations are defined in `model/` within the feature slice. They call API functions and update the cache on success.
+Mutations are defined in `model/` within the feature slice. They call API functions and update the cache on success. Since mutation hooks are always inside the React tree, they get `api` from `useApi()`:
+
+```ts
+import { useApi } from '@/shared/api/context';
+```
 
 There are two ways to update the cache after a mutation:
 
@@ -138,10 +146,11 @@ Simple and safe. After a write, tell React Query that the related data is stale.
 ```ts
 // features/orders/model/useCreateOrder.ts
 export function useCreateOrder() {
+  const { api } = useApi();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: createOrder,
+    mutationFn: (payload: CreateOrderPayload) => createOrder(api, payload),
     onSuccess: () => {
       // Any cached order list will refetch on next access
       queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
@@ -157,10 +166,11 @@ After an update, the server returns the updated record. Write it directly into t
 ```ts
 // features/orders/model/useUpdateOrder.ts
 export function useUpdateOrder() {
+  const { api } = useApi();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: updateOrder,
+    mutationFn: (payload: UpdateOrderPayload) => updateOrder(api, payload),
     onSuccess: (updatedOrder) => {
       // Immediately update the detail cache — no network round-trip
       queryClient.setQueryData(
@@ -193,8 +203,8 @@ features/orders/api/
 └── ordersApi.ts        # createOrder, updateOrder — writes specific to this feature
 
 features/orders/model/
-├── useCreateOrder.ts   # useMutation → createOrder → invalidate entity lists
-└── useUpdateOrder.ts   # useMutation → updateOrder → setQueryData + invalidate lists
+├── useCreateOrder.ts   # useMutation → createOrder(api, ...) → invalidate entity lists
+└── useUpdateOrder.ts   # useMutation → updateOrder(api, ...) → setQueryData + invalidate lists
 ```
 
 Components import from the entity's `api/` segment (`entities/order/api/ordersQueries`) for reads, and from the feature's `model/` segment for writes. The raw API functions in either `api/` file are never imported by components directly.

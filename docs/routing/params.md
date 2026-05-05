@@ -6,45 +6,78 @@ React Router gives you two ways to encode state in the URL: **route params** for
 
 Route params are the dynamic segments in a path. They identify a specific resource.
 
-### Defining params in route config
+### The Problem With `useParams`
+
+`useParams()` returns every param as `string | undefined`, even for params that are structurally required by the route. The standard workaround — a non-null assertion (`orderId!`) — silences TypeScript but adds no runtime safety:
+
+```tsx
+// ✗ Avoid — hides the undefined case, no runtime protection
+const { orderId } = useParams<{ orderId: string }>();
+const { data } = useSuspenseQuery(orderQueries.detail(orderId!));
+```
+
+### Type-Safe Params with Zod
+
+The solution is to validate params at the boundary where they enter your code, using the same Zod schemas already used for forms. Define the param schema alongside the route config, then use it in both the loader and the component.
+
+**1. Define the schema in the route file and export it:**
 
 ```tsx
 // pages/orders/routes.tsx
-{
-  path: ':orderId',
-  loader: ({ params }: LoaderFunctionArgs) => {
-    queryClient.prefetchQuery(orderQueries.detail(params.orderId!));
-    return null;
-  },
-  element: <OrderDetailPage />,
+import { z } from 'zod';
+
+export const orderDetailParams = z.object({
+  orderId: z.string(),
+});
+```
+
+**2. Parse in the loader with `.parse()`:**
+
+```tsx
+loader: ({ params }: LoaderFunctionArgs) => {
+  const { orderId } = orderDetailParams.parse(params);
+  queryClient.prefetchQuery(orderQueries.detail(orderId));
+  return null;
 },
 ```
 
-### Reading params in components
+**3. Create a `useTypedParams` hook in `shared/lib/`:**
 
-Use `useParams` with a type argument to get typed access to the params for the current route:
+```ts
+// shared/lib/useTypedParams.ts
+import { useParams } from 'react-router-dom';
+import { type ZodSchema } from 'zod';
+
+export function useTypedParams<T>(schema: ZodSchema<T>): T {
+  const params = useParams();
+  return schema.parse(params);
+}
+```
+
+`schema.parse()` throws a `ZodError` if validation fails, which bubbles up to the nearest `ErrorBoundary` — consistent with how `useSuspenseQuery` errors are handled.
+
+**4. Use it in components:**
 
 ```tsx
 // pages/orders/ui/OrderDetailPage.tsx
-import { useParams } from 'react-router-dom';
 import { useSuspenseQuery } from '@tanstack/react-query';
+import { useTypedParams } from '@/shared/lib/useTypedParams';
+import { orderDetailParams } from '../routes';
 import { orderQueries } from '../api/ordersQueries';
 
 function OrderDetailLoader() {
-  const { orderId } = useParams<{ orderId: string }>();
-  const { data: order } = useSuspenseQuery(orderQueries.detail(orderId!));
+  const { orderId } = useTypedParams(orderDetailParams);
+  const { data: order } = useSuspenseQuery(orderQueries.detail(orderId));
 
   return <OrderDetail order={order} />;
 }
 ```
 
-:::tip Always assert the param is defined
-`useParams` returns `string | undefined` for each param. Inside a route that requires the param, assert it with `!` — if the route matched, the param is guaranteed to be present.
-:::
+`orderId` is now typed as `string`, not `string | undefined`. No assertions required.
 
-### Nested params
+### Nested Params
 
-Params are inherited through nested routes. A child route can access params defined by any of its parent routes:
+Params are inherited through nested routes. A child route can access params defined by any of its parent routes. Define schemas that include all the params the component needs:
 
 ```tsx
 // Route config: /orders/:orderId/items/:itemId
@@ -63,9 +96,15 @@ Params are inherited through nested routes. A child route can access params defi
   ],
 }
 
-// Component can read both params
+// pages/orders/routes.tsx
+export const orderItemParams = z.object({
+  orderId: z.string(),
+  itemId: z.string(),
+});
+
+// Component reads both params safely
 function OrderItemPage() {
-  const { orderId, itemId } = useParams<{ orderId: string; itemId: string }>();
+  const { orderId, itemId } = useTypedParams(orderItemParams);
   // ...
 }
 ```
@@ -182,7 +221,8 @@ Benefits: bookmarkable URLs, working browser back/forward, shareable links.
 |---|---|
 | Identifying a resource | Route param (`:orderId`) |
 | Filter, sort, page | Search param (`?status=pending`) |
-| Reading route params | `useParams<{ orderId: string }>()` |
+| Reading route params (type-safe) | `useTypedParams(schema)` |
+| Parsing route params in loaders | `schema.parse(params)` |
 | Reading search params | `useSearchParams()` |
 | Updating search params | `setSearchParams(prev => ...)` |
 | Prefetching filtered data | `new URL(request.url).searchParams` in loader |

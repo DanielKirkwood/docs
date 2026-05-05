@@ -13,17 +13,18 @@ React Query's `enabled` option controls whether a query is allowed to run. Setti
 ```ts
 // features/orders/api/ordersQueries.ts
 import { queryOptions } from '@tanstack/react-query';
+import { getApi } from '@/shared/api/client';
 
 export const orderQueries = {
   detail: (id: string) => queryOptions({
     queryKey: orderKeys.detail(id),
-    queryFn:  () => fetchOrder(id),
+    queryFn:  () => fetchOrder(getApi(), id),
     staleTime: 60_000,
   }),
   // This query depends on the order being loaded first
   items: (orderId: string | undefined) => queryOptions({
     queryKey: orderKeys.items(orderId ?? ''),
-    queryFn:  () => fetchOrderItems(orderId!),
+    queryFn:  () => fetchOrderItems(getApi(), orderId!),
     staleTime: 60_000,
     enabled: !!orderId,   // only runs when orderId is defined
   }),
@@ -88,9 +89,10 @@ In many cases the first query's result is already known from the route param, no
 {
   path: ':orderId',
   loader: ({ params }: LoaderFunctionArgs) => {
+    const { orderId } = orderDetailParams.parse(params);
     // Both start in parallel — no dependency between them
-    queryClient.prefetchQuery(orderQueries.detail(params.orderId!));
-    queryClient.prefetchQuery(orderQueries.items(params.orderId!));
+    queryClient.prefetchQuery(orderQueries.detail(orderId));
+    queryClient.prefetchQuery(orderQueries.items(orderId));
     return null;
   },
   element: <OrderDetailPage />,

@@ -64,7 +64,8 @@ export const orderRoutes = {
     {
       path: ':orderId',
       loader: ({ params }: LoaderFunctionArgs) => {
-        queryClient.prefetchQuery(orderQueries.detail(params.orderId!));
+        const { orderId } = orderDetailParams.parse(params);
+        queryClient.prefetchQuery(orderQueries.detail(orderId));
         return null;
       },
       element: <OrderDetailPage />,
@@ -87,13 +88,15 @@ Loaders run **during navigation**, before the component renders. We use them to 
 ```ts
 // ✓ Good — prefetch starts immediately, navigation is not blocked
 loader: ({ params }: LoaderFunctionArgs) => {
-  queryClient.prefetchQuery(orderQueries.detail(params.orderId!));
+  const { orderId } = orderDetailParams.parse(params);
+  queryClient.prefetchQuery(orderQueries.detail(orderId));
   return null;
 },
 
 // ✗ Avoid — navigation is blocked until the fetch resolves
 loader: async ({ params }: LoaderFunctionArgs) => {
-  await queryClient.ensureQueryData(orderQueries.detail(params.orderId!));
+  const { orderId } = orderDetailParams.parse(params);
+  await queryClient.ensureQueryData(orderQueries.detail(orderId));
   return null;
 },
 ```
@@ -122,10 +125,11 @@ When a page needs multiple pieces of data, kick them all off in the loader at th
 
 ```ts
 loader: ({ params }: LoaderFunctionArgs) => {
+  const { orderId } = orderDetailParams.parse(params);
   // All three fetches start in parallel
-  queryClient.prefetchQuery(orderQueries.detail(params.orderId!));
-  queryClient.prefetchQuery(orderQueries.orderItems(params.orderId!));
-  queryClient.prefetchQuery(orderQueries.orderTimeline(params.orderId!));
+  queryClient.prefetchQuery(orderQueries.detail(orderId));
+  queryClient.prefetchQuery(orderQueries.orderItems(orderId));
+  queryClient.prefetchQuery(orderQueries.orderTimeline(orderId));
   return null;
 },
 ```
@@ -136,14 +140,15 @@ When a flag determines what data to prefetch, read it synchronously from the cac
 
 ```ts
 loader: ({ params }: LoaderFunctionArgs) => {
+  const { orderId } = orderDetailParams.parse(params);
   const flags = queryClient.getQueryData(featureKeys.all);
   const useV2Timeline = flags?.['orders.enhanced-timeline']?.isEnabled ?? false;
 
-  queryClient.prefetchQuery(orderQueries.detail(params.orderId!));
+  queryClient.prefetchQuery(orderQueries.detail(orderId));
   queryClient.prefetchQuery(
     useV2Timeline
-      ? orderQueries.timelineV2(params.orderId!)
-      : orderQueries.timeline(params.orderId!)
+      ? orderQueries.timelineV2(orderId)
+      : orderQueries.timeline(orderId)
   );
   return null;
 },

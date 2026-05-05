@@ -52,6 +52,8 @@ export function App() {
 
 :::tip Why a singleton?
 Route loaders run before React renders — they have no access to React context. By exporting the `queryClient` directly, loaders can prefetch data into the cache so it is ready when components mount.
+
+The API client follows the same principle. `initApi` is called once at app startup (before the router is created), and loaders access it via `getApi()` — no React context required. See [HTTP Client](../http-client/index.md) for that pattern.
 :::
 
 ## `staleTime` vs `gcTime`
