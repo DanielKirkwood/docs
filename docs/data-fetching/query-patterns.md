@@ -23,7 +23,7 @@ We solve this with two patterns: **query key factories** and **query option obje
 A query key factory is an object that generates consistent, structured cache keys for a slice's data.
 
 ```ts
-// features/orders/api/ordersQueries.ts
+// entities/order/api/ordersQueries.ts
 export const orderKeys = {
   all: ['orders'] as const,
   lists: () => [...orderKeys.all, 'list'] as const,
@@ -65,7 +65,7 @@ Adding `as const` to the base key ensures TypeScript infers the literal type `['
 A query option object bundles the key, function, and options together so they can be shared between loaders and components:
 
 ```ts
-// features/orders/api/ordersQueries.ts
+// entities/order/api/ordersQueries.ts
 import { fetchOrder, fetchOrders } from './ordersApi';
 
 export const orderQueries = {
@@ -124,7 +124,7 @@ staleTime: 10 * 60_000  // 10 minutes
 
 ## Mutation Hooks
 
-Mutations are defined in `hooks/` within the slice. They call API functions and update the cache on success.
+Mutations are defined in `model/` within the feature slice. They call API functions and update the cache on success.
 
 There are two ways to update the cache after a mutation:
 
@@ -133,7 +133,7 @@ There are two ways to update the cache after a mutation:
 Simple and safe. After a write, tell React Query that the related data is stale. It will refetch automatically.
 
 ```ts
-// features/orders/hooks/useCreateOrder.ts
+// features/orders/model/useCreateOrder.ts
 export function useCreateOrder() {
   const queryClient = useQueryClient();
 
@@ -152,7 +152,7 @@ export function useCreateOrder() {
 After an update, the server returns the updated record. Write it directly into the cache so the UI updates without a refetch. Then invalidate lists so they stay consistent.
 
 ```ts
-// features/orders/hooks/useUpdateOrder.ts
+// features/orders/model/useUpdateOrder.ts
 export function useUpdateOrder() {
   const queryClient = useQueryClient();
 
@@ -182,13 +182,16 @@ If your mutation targets a complex nested object (e.g. a save-and-resume plan wi
 A full slice data layer follows this structure:
 
 ```
-features/orders/api/
-├── ordersApi.ts        # fetchOrders, fetchOrder, createOrder, updateOrder
+entities/order/api/
+├── ordersApi.ts        # fetchOrders, fetchOrder — reads only
 └── ordersQueries.ts    # orderKeys, orderQueries
 
-features/orders/hooks/
-├── useCreateOrder.ts   # useMutation → createOrder → invalidate lists
+features/orders/api/
+└── ordersApi.ts        # createOrder, updateOrder — writes specific to this feature
+
+features/orders/model/
+├── useCreateOrder.ts   # useMutation → createOrder → invalidate entity lists
 └── useUpdateOrder.ts   # useMutation → updateOrder → setQueryData + invalidate lists
 ```
 
-Components and pages import from `ordersQueries` for reads, and from `hooks/` for writes. The raw API functions in `ordersApi.ts` are never imported by components directly.
+Components import from the entity's `api/` segment (`entities/order/api/ordersQueries`) for reads, and from the feature's `model/` segment for writes. The raw API functions in either `api/` file are never imported by components directly.

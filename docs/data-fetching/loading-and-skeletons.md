@@ -54,7 +54,7 @@ Feature flags are the one case where blocking in a loader is acceptable. They ar
 Every component that fetches data gets a paired skeleton. The skeleton visually represents the layout of the real component using placeholder shapes.
 
 ```tsx
-// features/orders/components/OrderHeader.skeleton.tsx
+// features/orders/ui/OrderHeader.skeleton.tsx
 export function OrderHeaderSkeleton() {
   return (
     <div className="order-header">
@@ -69,7 +69,7 @@ export function OrderHeaderSkeleton() {
 The real component fetches and renders data:
 
 ```tsx
-// features/orders/components/OrderHeader.tsx
+// features/orders/ui/OrderHeader.tsx
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { orderQueries } from '../api/ordersQueries';
 
@@ -88,7 +88,7 @@ export function OrderHeader({ orderId }: { orderId: string }) {
 File naming: the skeleton always sits next to its component:
 
 ```
-components/
+ui/
 ├── OrderHeader.tsx
 └── OrderHeader.skeleton.tsx
 ```
@@ -98,15 +98,15 @@ components/
 The page component wraps each independently-loading section in its own Suspense boundary. This means sections load and render as their data arrives — not all at once.
 
 ```tsx
-// features/orders/pages/OrderDetailPage.tsx
+// pages/orders/ui/OrderDetailPage.tsx
 import { Suspense } from 'react';
 import { useParams } from 'react-router-dom';
-import { OrderHeader } from '../components/OrderHeader';
-import { OrderHeaderSkeleton } from '../components/OrderHeader.skeleton';
-import { OrderItems } from '../components/OrderItems';
-import { OrderItemsSkeleton } from '../components/OrderItems.skeleton';
-import { OrderTimeline } from '../components/OrderTimeline';
-import { OrderTimelineSkeleton } from '../components/OrderTimeline.skeleton';
+import { OrderHeader } from '../ui/OrderHeader';
+import { OrderHeaderSkeleton } from '../ui/OrderHeader.skeleton';
+import { OrderItems } from '../ui/OrderItems';
+import { OrderItemsSkeleton } from '../ui/OrderItems.skeleton';
+import { OrderTimeline } from '../ui/OrderTimeline';
+import { OrderTimelineSkeleton } from '../ui/OrderTimeline.skeleton';
 
 export function OrderDetailPage() {
   const { orderId } = useParams<{ orderId: string }>();

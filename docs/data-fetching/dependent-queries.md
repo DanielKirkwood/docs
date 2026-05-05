@@ -35,7 +35,7 @@ Do not conditionally call `useSuspenseQuery`. Always call the hook, and let `ena
 The solution is to use `useQuery` (non-suspending) for the dependent query:
 
 ```tsx
-// features/team/pages/TeamPage.tsx
+// pages/team/ui/TeamPage.tsx
 import { useSuspenseQuery, useQuery } from '@tanstack/react-query';
 import { userQueries } from '../api/userQueries';
 import { teamQueries } from '../api/teamQueries';

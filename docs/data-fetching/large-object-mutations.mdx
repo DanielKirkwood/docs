@@ -111,7 +111,7 @@ Install Immer:
 The cleanest way to integrate Immer with React Query mutations is a single reusable hook that accepts an **Immer updater function** as its argument. The hook reads the current plan from cache, applies the updater, sends the result to the API, and updates the cache on success.
 
 ```ts
-// features/financial-actions/_core/hooks/useUpdatePlan.ts
+// features/financial-actions/model/useUpdatePlan.ts
 import { produce, type Draft } from 'immer';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { savePlan } from '../api/planApi';
@@ -163,9 +163,9 @@ The optimistic update matters here because saves can be slow. The user clicks "A
 // features/financial-actions/one-off-payment/pages/OneOffPaymentConfirmPage.tsx
 import { useParams } from 'react-router-dom';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { planQueries } from '../../_core/api/planQueries';
-import { useUpdatePlan } from '../../_core/hooks/useUpdatePlan';
-import { getNextPlanStep } from '../../_core/utils/planNavigation';
+import { planQueries } from '../../model/api/planQueries';
+import { useUpdatePlan } from '../../model/useUpdatePlan';
+import { getNextPlanStep } from '../../model/planNavigation';
 
 export function OneOffPaymentConfirmPage() {
   const { planId, actionItemId } = useParams<{ planId: string; actionItemId: string }>();

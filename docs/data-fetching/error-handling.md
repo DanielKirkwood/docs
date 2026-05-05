@@ -13,13 +13,13 @@ When a query fails and `useSuspenseQuery` is used, the error is **thrown** from 
 Wrap each independently-loading section in both a `Suspense` boundary (for loading) and an `ErrorBoundary` (for errors). They always appear together:
 
 ```tsx
-// features/orders/pages/OrderDetailPage.tsx
+// pages/orders/ui/OrderDetailPage.tsx
 import { Suspense } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
-import { OrderHeader } from '../components/OrderHeader';
-import { OrderHeaderSkeleton } from '../components/OrderHeader.skeleton';
-import { OrderItems } from '../components/OrderItems';
-import { OrderItemsSkeleton } from '../components/OrderItems.skeleton';
+import { OrderHeader } from '../ui/OrderHeader';
+import { OrderHeaderSkeleton } from '../ui/OrderHeader.skeleton';
+import { OrderItems } from '../ui/OrderItems';
+import { OrderItemsSkeleton } from '../ui/OrderItems.skeleton';
 
 export function OrderDetailPage() {
   const { orderId } = useParams<{ orderId: string }>();
@@ -49,7 +49,7 @@ With granular boundaries, one section failing does not take down the whole page.
 A simple, shared error component for section-level failures:
 
 ```tsx
-// shared/components/SectionError.tsx
+// shared/ui/SectionError.tsx
 interface SectionErrorProps {
   message?: string;
   onRetry?: () => void;
