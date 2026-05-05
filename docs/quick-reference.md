@@ -9,7 +9,7 @@ Common tasks and where to find the full documentation.
 3. Add a skeleton component in `features/<name>/ui/` if the page fetches data
 4. Wrap data-fetching sections in `Suspense` + `ErrorBoundary` in the page
 
-See [Vertical Slices](./architecture/vertical-slices.md) and [Routing](./routing/index.md).
+See [Architecture Overview](./architecture/index.md) and [Routing](./routing/index.md).
 
 ## "I need to fetch data in a component"
 
@@ -41,7 +41,7 @@ See [Single-page Forms](./forms/single-page-forms.md).
 
 ## "I need a form that spans multiple pages"
 
-1. Create `features/<name>/wizard/` with types, context, and `useWizard` hook
+1. Create `features/<name>/model/` with types, context, and `useWizard` hook
 2. Add a parent route that wraps child routes in the wizard provider
 3. Each page gets its own RHF form — save to context on submit
 4. The final page reads from context and fires the mutation
@@ -106,15 +106,15 @@ See [Entities](./architecture/entities.md).
 
 ## "I have a page that shows content from many slices (homepage, dashboard)"
 
-Use the aggregation page pattern:
+Compose self-contained widgets from the `widgets/` layer:
 
-1. Create `app/pages/<PageName>.tsx` — never put it in a slice
-2. Each contributing slice exports a self-contained **widget** from its `index.ts`
-3. The page composes widgets wrapped in `Suspense` + `ErrorBoundary`
-4. Create `app/pages/<pageName>Loader.ts` to prefetch all widget data in parallel
-5. Add the route directly in `app/router.tsx` (not in any slice routes file)
+1. Create `widgets/<name>/` with the widget component and its skeleton
+2. Export the widget and skeleton from `widgets/<name>/index.ts`
+3. Import into a page slice at `pages/<page>/ui/<PageName>.tsx`
+4. Wrap each widget in `<ErrorBoundary>` + `<Suspense fallback={<WidgetSkeleton />}>`
+5. Prefetch widget data in `pages/<page>/api/<page>Loader.ts`
 
-See [Aggregation Pages](./architecture/aggregation-pages.md).
+See [Widgets](./architecture/widgets.md) and [Pages](./architecture/pages.md).
 
 ## "I'm not sure if something should be a slice"
 
@@ -129,18 +129,18 @@ Run through this table:
 | Composes content from multiple widgets? | Page in `pages/<name>/` |
 | Sub-feature always used alongside one parent feature? | Sub-folder inside the parent feature slice |
 
-See [Slice Rules](./architecture/slice-rules.md) for the full decision framework.
+See [Import Rules](./architecture/import-rules.md) for the full decision framework.
 
 ## "I need to add a widget to an existing slice for use on the homepage"
 
-1. Create `features/<name>/ui/<Name>Widget.tsx` — self-contained with own `useSuspenseQuery`
-2. Create `features/<name>/ui/<Name>Widget.skeleton.tsx` — paired skeleton
-3. Export both from the slice's `index.ts`
-4. Import from the slice's `index.ts` in `app/pages/HomePage.tsx`
+1. Create `widgets/<name>/ui/<Name>Widget.tsx` — self-contained with own `useSuspenseQuery`
+2. Create `widgets/<name>/ui/<Name>Widget.skeleton.tsx` — paired skeleton
+3. Export both from `widgets/<name>/index.ts`
+4. Import from the widget's `index.ts` in `pages/home/ui/HomePage.tsx`
 5. Wrap in `<ErrorBoundary>` + `<Suspense fallback={<WidgetSkeleton />}>` in the page
-6. Add `queryClient.prefetchQuery(...)` to `app/pages/homePageLoader.ts`
+6. Add `queryClient.prefetchQuery(...)` to `pages/home/api/homePageLoader.ts`
 
-See [Aggregation Pages](./architecture/aggregation-pages.md).
+See [Widgets](./architecture/widgets.md).
 
 ## "I need to write a test for a utility function"
 
@@ -210,7 +210,7 @@ See [Data Fetching Overview](./data-fetching/index.md#react-query-devtools) for 
 | Adding things to `shared/` used by only one slice | Keep them in the slice |
 | Writing types that duplicate Zod schema | Use `z.infer<typeof schema>` |
 | Setting `staleTime: 0` on everything | Set appropriate `staleTime` per query type |
-| Invalidating with a different key than was used to fetch | Use the shared `_core` key factory in both the query and the mutation |
+| Invalidating with a different key than was used to fetch | Use the entity's shared key factory in `entities/<name>/api/` in both the query and the mutation |
 | Writing a component unit test | Write a Playwright test instead — Blueprint handles component correctness |
 | Querying by CSS class in Playwright | Use `getByRole` or `getByLabel` — Blueprint provides correct ARIA roles |
 | Duplicating mock data across spec files | Move shared mock data to `e2e/mocks/data/` |

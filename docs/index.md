@@ -19,7 +19,7 @@ These docs are written for developers at all levels — from juniors picking up 
 
 ## How to Use These Docs
 
-If you are **new to the codebase**, start with [Architecture Overview](./architecture/index.md) and then [Vertical Slices](./architecture/vertical-slices.md). These two pages give you the mental model that everything else builds on.
+If you are **new to the codebase**, start with [Architecture Overview](./architecture/index.md). It explains the six-layer structure, how slices and segments work, and the import rules that everything else builds on.
 
 If you are **converting a design into React code**, read [Component Design](./components/index.md) first. It walks through how to decompose a screen into components and answers the most common questions: what should be a component, when to split, whether to fetch or use props, and how to avoid prop drilling.
 
@@ -38,7 +38,7 @@ If you are **looking up a specific pattern**, use the sidebar to jump directly t
 ## Sections
 
 - [Component Design](./components/index.md) — Decomposing a design into components, props vs query, composition, prop drilling
-- [Architecture](./architecture/index.md) — Vertical slices, project structure, naming, rules
+- [Architecture](./architecture/index.md) — FSD layers, project structure, segment naming, import rules
   - [App](./architecture/app.md) — everything that makes the app run — routing, entrypoints, global styles, providers
   - [Pages](./architecture/pages.md) — full pages or large parts of a page in nested routing.
   - [Widgets](./architecture/widgets.md) — large self-contained chunks of functionality or UI, usually delivering an entire use case.
