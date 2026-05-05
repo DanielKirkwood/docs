@@ -27,6 +27,7 @@ export default defineConfig({
             { text: "Pages", link: "/architecture/pages" },
             { text: "Widgets", link: "/architecture/widgets" },
             { text: "Features", link: "/architecture/features" },
+            { text: "Choosing a Layer", link: "/architecture/layer-decisions" },
             { text: "Entities", link: "/architecture/entities" },
             { text: "Shared", link: "/architecture/shared" },
             { text: "Segments", link: "/architecture/segments" },
@@ -35,6 +36,7 @@ export default defineConfig({
               text: "Naming Conventions",
               link: "/architecture/naming-conventions",
             },
+            { text: "Migrating to FSD", link: "/architecture/migration" },
           ],
         },
         {

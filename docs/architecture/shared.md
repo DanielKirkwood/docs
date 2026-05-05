@@ -79,26 +79,6 @@ export type FeatureFlagName = keyof FeatureFlagRegistry;
 
 See [Feature Flags](../feature-flags/index.md) for the full pattern.
 
-## The Decision: `shared/` vs `entities/`
+## When Does Code Belong in `shared/`?
 
-Code goes in `shared/` when it is **project-agnostic** — it could exist in any application, has no specific business domain knowledge, and is not tied to a specific entity.
-
-Code goes in `entities/` when it is **domain-specific** — it represents a business concept, its types and API are specific to this application.
-
-| Code | Where |
-|---|---|
-| `ErrorBoundary`, `FormField`, `formatCurrency` | `shared/` |
-| `mapServerErrors` (generic utility) | `shared/lib/` |
-| Feature flag system | `shared/config/` |
-| `Order` types, `orderQueries` | `entities/order/` |
-| `ActionItemCard`, `actionItemQueries` | `entities/action-item/` |
-
-**Duplication is acceptable.** If two features have similar but not identical behaviour, it is often better to duplicate and keep both simple than to abstract prematurely into `shared/` and create coupling.
-
-## Rule: Conservative About `shared/`
-
-Ask these questions before adding to `shared/`:
-
-- Is this genuinely used by 2+ unrelated slices? (If only one, keep it there)
-- Does it have zero business domain knowledge? (If it imports a domain type, it belongs in that domain)
-- Could it theoretically be published as a standalone package? (Good signal for `shared/`)
+See [Choosing a Layer — Feature vs Entity vs Shared](./layer-decisions.md#feature-vs-entity-vs-shared) for the full decision guide covering `shared/`, `entities/`, and `features/`, including the domain-type disqualifier and when duplication is the right call.

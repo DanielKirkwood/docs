@@ -166,9 +166,4 @@ export function useCreateOrder() {
 
 ## Is It an Entity?
 
-| Question | If yes |
-|---|---|
-| Is this a core business domain concept? | It's an entity |
-| Do 2+ features need the same data? | It belongs in the entity's `api/` |
-| Is it used only within one feature? | Keep it in that feature |
-| Is it a generic utility with no domain meaning? | It belongs in `shared/` |
+See [Choosing a Layer — Feature vs Entity vs Shared](./layer-decisions.md#feature-vs-entity-vs-shared) for the full decision guide, including the `shared/` distinction and grey area cases.

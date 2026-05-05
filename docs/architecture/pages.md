@@ -17,6 +17,10 @@ pages/orders/
 └── index.ts                   # public API — exports routes
 ```
 
+A page slice groups related routes by domain. Each route gets its own page component — never a single component that internally manages which step of a flow to render. Routing is the router's concern.
+
+For a multi-step flow like a payment journey, all three steps belong in the same slice (`pages/one-off-payment/`) because they share a domain. The shared logic — wizard state, mutation hooks, form schemas — lives in a `features/` slice, not in the page slice. See [Choosing a Layer](./layer-decisions.md) for the full walkthrough.
+
 ## The `ui/` Segment
 
 Page components compose feature and entity components into a full layout. They own all Suspense and ErrorBoundary placement so each section loads independently.

@@ -132,6 +132,7 @@ See [Import Rules](./import-rules.md) for the full detail.
 - [Pages](./pages.md) — route-level composition, loaders, Suspense
 - [Widgets](./widgets.md) — self-contained blocks for use on pages
 - [Features](./features.md) — product functionality, forms, mutations, wizards
+- [Choosing a Layer](./layer-decisions.md) — deciding between widgets, features, entities, and page sections
 - [Entities](./entities.md) — business domain objects
 - [Shared](./shared.md) — project-agnostic code
 - [Segments](./segments.md) — ui/, api/, model/, lib/, config/ reference
