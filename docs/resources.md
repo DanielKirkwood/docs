@@ -20,7 +20,7 @@ These are external resources and may not reflect the exact API versions we use. 
   The most useful single resource on React Query patterns outside the official docs. Covers `staleTime`, query key design, and mutation patterns directly applicable to our setup.
 
 - [TkDodo — Effective React Query Keys](https://tkdodo.eu/blog/effective-react-query-keys)  
-  Explains the query key factory pattern we use throughout the codebase. Read this if you are setting up a new `_core/` domain or debugging a cache invalidation issue.
+  Explains the query key factory pattern we use throughout the codebase. Read this if you are setting up a new query or debugging a cache invalidation issue.
 
 - [TkDodo — Seeding the Query Cache](https://tkdodo.eu/blog/seeding-the-query-cache)  
   Covers the prefetch-in-loader pattern (the `queryClient.prefetchQuery` calls in our route files). Explains why this avoids request waterfalls and how the cache is shared between loaders and components.
@@ -36,12 +36,9 @@ These are external resources and may not reflect the exact API versions we use. 
 - [Zod Docs](https://zod.dev/)  
   Official reference for schema definitions. The discriminated unions section is particularly useful for forms with conditional fields.
 
-- [Total TypeScript — Zod Tutorial](https://www.totaltypescript.com/tutorials/zod)  
-  A structured walkthrough of Zod from basic types to advanced schema composition. Good for developers new to Zod or wanting to understand `z.infer` more deeply.
-
 ## Routing (React Router)
 
-- [React Router v6 — Data Loading](https://reactrouter.com/en/main/routers/create-browser-router)  
+- [React Router v6 — Data Loading](https://reactrouter.com/6.28.0/route/loader)  
   Official docs for the data router API — the `loader`, `errorElement`, and `redirect` patterns we use throughout the app.
 
 - [React Router v6 — Deferred Data](https://reactrouter.com/en/main/guides/deferred)  
@@ -63,19 +60,19 @@ These are external resources and may not reflect the exact API versions we use. 
 
 ## TypeScript
 
-- [Total TypeScript](https://www.totaltypescript.com/)  
-  The best structured resource for improving TypeScript fluency. The "Type Transformations" and "Zod and TypeScript" workshops are most relevant to our patterns.
+- [Frontend Fundamentals](https://frontend-fundamentals.com/code-quality/en/)
+  A great resource with lots of easy to read and understand examples on writing good code.
+
+- [React with TypeScript Course](https://stevekinney.com/courses/react-typescript)  
+  A free course by Steve Kinney that teaches you to build type-safe React applications.
 
 - [TypeScript Handbook — Utility Types](https://www.typescriptlang.org/docs/handbook/utility-types.html)  
   Reference for `Partial`, `Required`, `Pick`, `Omit`, and other utility types used in our shared type helpers.
 
 ## Performance
 
-- [web.dev — Code Splitting](https://web.dev/articles/code-splitting-with-dynamic-imports-in-nextjs)  
-  Explains the mechanics behind `React.lazy` and dynamic `import()` — the basis for our route-level code splitting setup.
+- [React Performance Course](https://stevekinney.com/courses/react-performance)  
+  Another great free course by Steve Kinney that gives a wonderful overview of how to profile, measure and optimise React applications.
 
 - [React Docs — Profiler API](https://react.dev/reference/react/Profiler)  
   Reference for the Profiler component used when diagnosing render performance issues. Pair with the React DevTools profiler tab.
-
-- [Bundlephobia](https://bundlephobia.com/)  
-  Look up the bundle size cost of any npm package before adding it as a dependency.
