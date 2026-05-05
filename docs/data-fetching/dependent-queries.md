@@ -12,14 +12,16 @@ React Query's `enabled` option controls whether a query is allowed to run. Setti
 
 ```ts
 // features/orders/api/ordersQueries.ts
+import { queryOptions } from '@tanstack/react-query';
+
 export const orderQueries = {
-  detail: (id: string) => ({
+  detail: (id: string) => queryOptions({
     queryKey: orderKeys.detail(id),
     queryFn:  () => fetchOrder(id),
     staleTime: 60_000,
   }),
   // This query depends on the order being loaded first
-  items: (orderId: string | undefined) => ({
+  items: (orderId: string | undefined) => queryOptions({
     queryKey: orderKeys.items(orderId ?? ''),
     queryFn:  () => fetchOrderItems(orderId!),
     staleTime: 60_000,

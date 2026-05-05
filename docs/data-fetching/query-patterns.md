@@ -66,21 +66,24 @@ A query option object bundles the key, function, and options together so they ca
 
 ```ts
 // entities/order/api/ordersQueries.ts
+import { queryOptions } from '@tanstack/react-query';
 import { fetchOrder, fetchOrders } from './ordersApi';
 
 export const orderQueries = {
-  list: (filters: OrderFilters) => ({
+  list: (filters: OrderFilters) => queryOptions({
     queryKey: orderKeys.list(filters),
     queryFn: () => fetchOrders(filters),
     staleTime: 30_000,
   }),
-  detail: (id: string) => ({
+  detail: (id: string) => queryOptions({
     queryKey: orderKeys.detail(id),
     queryFn: () => fetchOrder(id),
     staleTime: 60_000,
   }),
 };
 ```
+
+Wrapping with `queryOptions` is a no-op at runtime but gives React Query's TypeScript generics the information they need to infer return types correctly through `useSuspenseQuery`, `prefetchQuery`, and `setQueryData`. `orderKeys` is still needed alongside it — `queryOptions` does not help with partial-prefix invalidation, so `invalidateQueries({ queryKey: orderKeys.lists() })` still relies on the key factory.
 
 Now, both the route loader and the component reference the same definition:
 
@@ -101,14 +104,14 @@ Set `staleTime` on individual query option objects rather than globally when dat
 ```ts
 export const orderQueries = {
   // Order lists change often — 30 second freshness
-  list: (filters: OrderFilters) => ({
+  list: (filters: OrderFilters) => queryOptions({
     queryKey: orderKeys.list(filters),
     queryFn: () => fetchOrders(filters),
     staleTime: 30_000,
   }),
 
   // Individual orders are read often but rarely updated — 60 second freshness
-  detail: (id: string) => ({
+  detail: (id: string) => queryOptions({
     queryKey: orderKeys.detail(id),
     queryFn: () => fetchOrder(id),
     staleTime: 60_000,
@@ -161,7 +164,7 @@ export function useUpdateOrder() {
     onSuccess: (updatedOrder) => {
       // Immediately update the detail cache — no network round-trip
       queryClient.setQueryData(
-        orderKeys.detail(updatedOrder.id),
+        orderQueries.detail(updatedOrder.id).queryKey,
         updatedOrder
       );
       // Invalidate lists so they refetch with the updated data

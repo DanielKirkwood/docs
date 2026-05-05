@@ -115,7 +115,7 @@ The cleanest way to integrate Immer with React Query mutations is a single reusa
 import { produce, type Draft } from 'immer';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { savePlan } from '../api/planApi';
-import { planKeys } from '../api/planQueries';
+import { planQueries } from '../api/planQueries';
 import type { Plan } from '../types';
 
 export function useUpdatePlan(planId: string) {
@@ -123,17 +123,17 @@ export function useUpdatePlan(planId: string) {
 
   return useMutation({
     mutationFn: async (updater: (draft: Draft<Plan>) => void) => {
-      const current = queryClient.getQueryData<Plan>(planKeys.detail(planId));
+      const current = queryClient.getQueryData<Plan>(planQueries.detail(planId).queryKey);
       if (!current) throw new Error('Plan not in cache');
       return savePlan(planId, produce(current, updater));
     },
 
     // Optimistic update — apply immediately, roll back on error
     onMutate: async (updater) => {
-      await queryClient.cancelQueries({ queryKey: planKeys.detail(planId) });
-      const snapshot = queryClient.getQueryData<Plan>(planKeys.detail(planId));
+      await queryClient.cancelQueries({ queryKey: planQueries.detail(planId).queryKey });
+      const snapshot = queryClient.getQueryData<Plan>(planQueries.detail(planId).queryKey);
 
-      queryClient.setQueryData<Plan>(planKeys.detail(planId), prev =>
+      queryClient.setQueryData<Plan>(planQueries.detail(planId).queryKey, prev =>
         prev ? produce(prev, updater) : prev
       );
 
@@ -149,7 +149,7 @@ export function useUpdatePlan(planId: string) {
 
     onSuccess: (savedPlan) => {
       // Replace the optimistic update with the confirmed server response
-      queryClient.setQueryData(planKeys.detail(planId), savedPlan);
+      queryClient.setQueryData(planQueries.detail(planId).queryKey, savedPlan);
     },
   });
 }
@@ -321,7 +321,7 @@ When the user returns to the journey after saving, they navigate to the plan's r
   loader: async ({ params }: LoaderFunctionArgs) => {
     // Ensure the plan is in cache — this is the one blocking load
     await queryClient.ensureQueryData(planQueries.detail(params.planId!));
-    const plan = queryClient.getQueryData<Plan>(planKeys.detail(params.planId!));
+    const plan = queryClient.getQueryData<Plan>(planQueries.detail(params.planId!).queryKey);
     throw redirect(getNextPlanStep(plan!));
   },
 },
@@ -337,7 +337,7 @@ Each step's loader can also verify the user should be on that page. If they navi
 {
   path: '/plan/:planId/actions/:actionItemId/one-off-payment',
   loader: ({ params }: LoaderFunctionArgs) => {
-    const plan = queryClient.getQueryData<Plan>(planKeys.detail(params.planId!));
+    const plan = queryClient.getQueryData<Plan>(planQueries.detail(params.planId!).queryKey);
     if (!plan) return null; // plan not yet loaded — page will fetch it
 
     const correctNext = getNextPlanStep(plan);
