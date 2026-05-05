@@ -7,7 +7,7 @@ This page covers the TypeScript patterns used across the codebase. The goal is c
 Any type that has a corresponding Zod schema must be derived from it with `z.infer`. Do not write the type manually.
 
 ```ts
-// features/orders/components/CreateOrderForm/CreateOrderForm.schema.ts
+// features/orders/ui/CreateOrderForm/CreateOrderForm.schema.ts
 import { z } from 'zod';
 
 export const createOrderSchema = z.object({

@@ -77,7 +77,7 @@ const OrderDetailPage = lazy(() =>
 Some features depend on large third-party libraries — chart libraries, PDF renderers, rich text editors. Lazy loading the component that uses them keeps those libraries out of the main bundle.
 
 ```tsx
-// features/reports/components/RevenueChart.tsx
+// features/reports/ui/RevenueChart.tsx
 import { lazy, Suspense } from 'react';
 
 // The charting library loads only when RevenueChart is needed
@@ -93,7 +93,7 @@ export function RevenueChart(props: RevenueChartProps) {
 ```
 
 ```tsx
-// features/reports/components/RevenueChartInner.tsx
+// features/reports/ui/RevenueChartInner.tsx
 // This file imports the heavy library — it is only downloaded when needed
 import { LineChart, XAxis, YAxis, Line } from 'some-charting-library';
 ```

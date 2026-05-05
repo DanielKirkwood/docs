@@ -15,7 +15,7 @@ Use the **React DevTools Profiler** tab (browser extension). Record an interacti
 Wraps a component so it only re-renders when its own props change. If the parent re-renders but passes the same props, the wrapped component is skipped.
 
 ```tsx
-// features/orders/components/OrderCard.tsx
+// features/orders/ui/OrderCard.tsx
 import { memo } from 'react';
 
 interface OrderCardProps {
@@ -115,7 +115,7 @@ npm install @tanstack/react-virtual
 ```
 
 ```tsx
-// features/orders/components/OrderVirtualList.tsx
+// features/orders/ui/OrderVirtualList.tsx
 import { useRef } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import type { Order } from '../types';

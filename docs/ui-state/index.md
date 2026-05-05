@@ -126,7 +126,7 @@ Use Context when state needs to be accessed by multiple components at different 
 **Scope Context tightly.** The provider should wrap only the part of the tree that actually needs it — not the entire app, not the entire slice.
 
 ```tsx
-// features/orders/components/OrderDetailContext.tsx
+// features/orders/model/OrderDetailContext.tsx
 
 type OrderDetailContextValue = {
   expandedSectionId: string | null;
@@ -159,7 +159,7 @@ export function useOrderDetail() {
 Mount the provider at the page level:
 
 ```tsx
-// features/orders/pages/OrderDetailPage.tsx
+// pages/orders/ui/OrderDetailPage.tsx
 export function OrderDetailPage() {
   return (
     <OrderDetailProvider>
@@ -177,10 +177,10 @@ Do not create a single `AppContext` that holds everything. Each piece of Context
 
 ## Custom Hooks — Extracting Reusable UI Logic
 
-When UI state logic is used in more than one place, or is complex enough to warrant isolation and testing, extract it into a custom hook in the slice's `hooks/` folder.
+When UI state logic is used in more than one place, or is complex enough to warrant isolation and testing, extract it into a custom hook in the slice's `model/` segment.
 
 ```ts
-// features/orders/hooks/useOrderSelection.ts
+// features/orders/model/useOrderSelection.ts
 export function useOrderSelection(orderIds: string[]) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
@@ -246,7 +246,7 @@ If the wizard needs to survive a page refresh, use React Router location state i
 | Simple toggle / flag | One component | `useState` |
 | Multiple related pieces | One component | `useReducer` |
 | Shared across a feature | Several components in a slice | Context + consumer hook |
-| Reused in 2+ places | Multiple components / pages | Custom hook in `hooks/` |
+| Reused in 2+ places | Multiple components / pages | Custom hook in `model/` |
 | Server data | Anywhere | React Query |
 | Multi-step wizard (refresh not required) | Across wizard pages | Context in-memory (see multi-page forms) |
 | Multi-step wizard (refresh resilience needed) | Across wizard pages | Location state (see multi-page forms) |
