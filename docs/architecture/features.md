@@ -88,16 +88,12 @@ Raw fetch functions and React Query option objects that are specific to this fea
 
 ```ts
 // features/orders/api/ordersApi.ts
+import { apiClient } from '@/shared/api/client';
+import type { ApiMCA } from '@barclays/mca-api-mca';
 import type { CreateOrderPayload, Order } from '../model/types';
 
-export async function createOrder(payload: CreateOrderPayload): Promise<Order> {
-  const res = await fetch('/api/orders', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  if (!res.ok) throw new Error('Failed to create order');
-  return res.json();
+export async function createOrder(api: ApiMCA, payload: CreateOrderPayload): Promise<Order> {
+  return apiClient<Order>(api, 'createOrder', { body: payload });
 }
 ```
 
@@ -108,14 +104,17 @@ Mutation hooks, wizard state and context, business logic, and types. This is eve
 ```ts
 // features/orders/model/useCreateOrder.ts
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useApi } from '@/shared/api/context';
 import { createOrder } from '../api/ordersApi';
 import { orderKeys } from '@/entities/order/api/ordersQueries';
+import type { CreateOrderPayload } from '../model/types';
 
 export function useCreateOrder() {
+  const { api } = useApi();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: createOrder,
+    mutationFn: (payload: CreateOrderPayload) => createOrder(api, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
     },

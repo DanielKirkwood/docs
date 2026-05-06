@@ -38,13 +38,19 @@ This singleton is exported and imported directly by route loaders. It is also pr
 // app/App.tsx
 import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from 'react-router-dom';
+import { initApi } from '@/shared/api/client';
+import { ApiContextProvider } from '@/shared/api/context';
 import { queryClient } from './queryClient';
 import { router } from './router';
 
-export function App() {
+export function App({ api }: { api: ApiMCA }) {
+  initApi(api);
+
   return (
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <ApiContextProvider api={api}>
+        <RouterProvider router={router} />
+      </ApiContextProvider>
     </QueryClientProvider>
   );
 }
@@ -105,11 +111,15 @@ React Query ships with a DevTools panel that makes debugging cache problems much
 // app/App.tsx
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 
-export function App() {
+export function App({ api }: { api: ApiMCA }) {
+  initApi(api);
+
   return (
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-      <ReactQueryDevtools />
+      <ApiContextProvider api={api}>
+        <RouterProvider router={router} />
+        <ReactQueryDevtools />
+      </ApiContextProvider>
     </QueryClientProvider>
   );
 }

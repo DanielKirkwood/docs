@@ -8,7 +8,7 @@ Segments are the technical groupings within a slice. FSD defines five canonical 
 |---|---|
 | `ui/` | React components, skeletons, JSX — no data fetching or business logic |
 | `api/` | Fetch functions, query key factories, query option objects, route loaders |
-| `model/` | Mutation hooks, form schemas, wizard state and context, `useReducer`, business logic, types |
+| `model/` | Mutation hooks, wizard state and context, `useReducer`, business logic, types |
 | `lib/` | Pure utility functions — formatting, parsing, mapping |
 | `config/` | Module-level constants |
 
@@ -31,7 +31,7 @@ features/orders/ui/
 ├── OrderActions.tsx
 └── CreateOrderForm/
     ├── CreateOrderForm.tsx
-    ├── CreateOrderForm.schema.ts
+    ├── CreateOrderForm.schema.ts  ← schema co-locates with its form, not in model/
     └── index.ts
 ```
 

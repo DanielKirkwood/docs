@@ -114,7 +114,7 @@ loader: () => {
 
 // ✗ Avoid — mixing loader data with React Query data
 loader: async () => {
-  const orders = await fetchOrders({});
+  const orders = await fetchOrders(getApi(), {});
   return orders;  // now you have two sources of truth
 },
 ```

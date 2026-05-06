@@ -36,21 +36,22 @@ Flags are fetched once at app startup and cached by React Query. They are availa
 
 ```ts
 // shared/config/featuresApi.ts
-import type { FeatureFlagName, FeatureFlagRegistry } from './flags';
+import { apiClient } from '@/shared/api/client';
+import type { ApiMCA } from '@barclays/mca-api-mca';
+import type { FeatureFlagName } from './flags';
 
 type RawFlag = { isEnabled: boolean; data: Record<string, unknown> };
 
-export async function fetchFeatureFlags(): Promise<
+export async function fetchFeatureFlags(api: ApiMCA): Promise<
   Partial<Record<FeatureFlagName, RawFlag>>
 > {
-  const res = await fetch('/api/features');
-  if (!res.ok) throw new Error('Failed to fetch feature flags');
-  return res.json();
+  return apiClient(api, 'getFeatureFlags');
 }
 ```
 
 ```ts
 // shared/config/featureQueries.ts
+import { getApi } from '@/shared/api/client';
 import { fetchFeatureFlags } from './featuresApi';
 
 export const featureKeys = {
@@ -60,7 +61,7 @@ export const featureKeys = {
 export const featureQueries = {
   all: () => ({
     queryKey: featureKeys.all,
-    queryFn: fetchFeatureFlags,
+    queryFn: () => fetchFeatureFlags(getApi()),
     staleTime: 5 * 60_000,   // flags are cached for 5 minutes
     gcTime: 10 * 60_000,
   }),

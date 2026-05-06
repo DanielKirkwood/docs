@@ -31,12 +31,18 @@ shared/ui/
 The base HTTP client and any shared API utilities. Individual entity and feature slices import from here for low-level fetch behaviour.
 
 ```ts
-// shared/api/client.ts
-export async function apiGet<T>(url: string): Promise<T> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`GET ${url} failed: ${res.status}`);
-  return res.json();
-}
+// shared/api/client.ts — see HTTP Client for full implementation
+import type { ApiMCA } from '@barclays/mca-api-mca';
+import type { IServiceRequest } from '@barclays/mca-api-service';
+
+// Called once at startup (app/App.tsx) to register the ApiMCA instance
+export function initApi(api: ApiMCA): void { ... }
+
+// Used by query option factories (outside React) to access the registered instance
+export function getApi(): ApiMCA { ... }
+
+// Base call used by all entity and feature API functions
+export async function apiClient<T>(api: ApiMCA, name: string, request?: IServiceRequest): Promise<T> { ... }
 ```
 
 See [HTTP Client](../http-client/index.md) for full documentation on the shared HTTP client — request headers, error handling, and how entity and feature `api/` files use it.

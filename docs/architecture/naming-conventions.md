@@ -119,7 +119,7 @@ type OrderType = { ... }
 type OrderData = { ... }
 ```
 
-Use `type` over `interface` for consistency unless you need declaration merging.
+Use `type` over `interface` for consistency. The exception is component prop types, which use `interface` — see [TypeScript Patterns](../typescript/index.md#component-prop-types).
 
 ## Pages
 

@@ -89,11 +89,12 @@ const { data: order } = useSuspenseQuery(orderQueries.detail(orderId));
 If TypeScript cannot infer the type (e.g., the `queryFn` returns `unknown`), add an explicit return type to the fetch function:
 
 ```ts
-// features/orders/api/ordersApi.ts
-export async function fetchOrder(id: string): Promise<Order> {
-  const res = await fetch(`/api/orders/${id}`);
-  if (!res.ok) throw new Error('Failed to fetch order');
-  return res.json(); // TypeScript trusts the declared return type here
+// entities/order/api/ordersApi.ts
+import { apiClient } from '@/shared/api/client';
+import type { ApiMCA } from '@barclays/mca-api-mca';
+
+export async function fetchOrder(api: ApiMCA, id: string): Promise<Order> {
+  return apiClient<Order>(api, 'getOrder', { params: { id } });
 }
 ```
 

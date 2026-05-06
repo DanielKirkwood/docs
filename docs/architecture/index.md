@@ -138,3 +138,4 @@ See [Import Rules](./import-rules.md) for the full detail.
 - [Segments](./segments.md) — ui/, api/, model/, lib/, config/ reference
 - [Import Rules](./import-rules.md) — downward-only imports, slice isolation, public API
 - [Naming Conventions](./naming-conventions.md) — file, component, and hook naming
+- [Migration Guide](./migration.md) — migrating an existing codebase to FSD incrementally

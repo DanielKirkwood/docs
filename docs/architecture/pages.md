@@ -150,6 +150,6 @@ Each widget fails independently. A broken widget does not prevent others from re
 
 ## What Pages Do Not Do
 
-- Fetch their own data — pages orchestrate, feature and entity components fetch
+- Fetch data in their render — data fetching happens in route loaders (which warm the cache via `prefetchQuery`) and in feature/entity components (which read from the cache via `useSuspenseQuery`)
 - Contain business logic — that belongs in `features/`
 - Import from other page slices — pages are isolated from each other

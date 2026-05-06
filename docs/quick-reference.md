@@ -84,6 +84,15 @@ See [Loading & Skeletons](./data-fetching/loading-and-skeletons.md).
 
 See [Error Handling](./data-fetching/error-handling.md).
 
+## "I need to manage UI state"
+
+- For simple toggle or input state: `useState` in the component that owns it
+- For complex state with multiple transitions: `useReducer` extracted to `model/`
+- For state shared across a subtree (e.g. a wizard): create a Context in `model/`
+- For server data shared across components: call `useSuspenseQuery` — React Query already makes it available anywhere in the tree without threading state through props
+
+See [UI State](./ui-state/index.md).
+
 ## "I need to create a new slice"
 
 1. Decide which layer: `pages/`, `widgets/`, `features/`, or `entities/`
@@ -202,7 +211,7 @@ See [Data Fetching Overview](./data-fetching/index.md#react-query-devtools) for 
 | Mistake | Fix |
 |---|---|
 | Importing from another slice directly | Move the shared code to `entities/` or `shared/`, or pass as a prop |
-| Putting a homepage or dashboard in a slice | Move to `app/pages/` — use the widget pattern |
+| Putting a homepage or dashboard in a slice | Move to `pages/` — use the widget pattern |
 | Duplicating query keys across related features | Move the entity data to `entities/<name>/api/` |
 | Awaiting in a slice loader | Use `prefetchQuery` (not awaited) instead |
 | Using `useQuery` instead of `useSuspenseQuery` | Switch to `useSuspenseQuery` and add Suspense boundary |

@@ -7,7 +7,7 @@ A common pattern with React Router loaders is to `await` data before allowing na
 ```ts
 // ✗ Blocks navigation — user sees nothing while API responds
 loader: async ({ params }) => {
-  const order = await fetchOrder(params.orderId);
+  const order = await fetchOrder(getApi(), params.orderId);
   return order;
 }
 ```

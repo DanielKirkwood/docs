@@ -37,24 +37,23 @@ Query keys and fetch functions for this entity. All features that need this data
 
 ```ts
 // entities/order/api/ordersApi.ts
-import type { Order } from '../model/types';
+import { apiClient } from '@/shared/api/client';
+import type { ApiMCA } from '@barclays/mca-api-mca';
+import type { Order, OrderFilters } from '../model/types';
 
-export async function fetchOrders(filters: OrderFilters): Promise<Order[]> {
-  const params = new URLSearchParams(filters as Record<string, string>);
-  const res = await fetch(`/api/orders?${params}`);
-  if (!res.ok) throw new Error('Failed to fetch orders');
-  return res.json();
+export async function fetchOrders(api: ApiMCA, filters: OrderFilters): Promise<Order[]> {
+  return apiClient<Order[]>(api, 'getOrders', { params: filters });
 }
 
-export async function fetchOrder(id: string): Promise<Order> {
-  const res = await fetch(`/api/orders/${id}`);
-  if (!res.ok) throw new Error('Failed to fetch order');
-  return res.json();
+export async function fetchOrder(api: ApiMCA, id: string): Promise<Order> {
+  return apiClient<Order>(api, 'getOrder', { params: { id } });
 }
 ```
 
 ```ts
 // entities/order/api/ordersQueries.ts
+import { queryOptions } from '@tanstack/react-query';
+import { getApi } from '@/shared/api/client';
 import { fetchOrder, fetchOrders } from './ordersApi';
 import type { OrderFilters } from '../model/types';
 
@@ -67,14 +66,14 @@ export const orderKeys = {
 };
 
 export const orderQueries = {
-  list: (filters: OrderFilters) => ({
+  list: (filters: OrderFilters) => queryOptions({
     queryKey: orderKeys.list(filters),
-    queryFn: () => fetchOrders(filters),
+    queryFn: () => fetchOrders(getApi(), filters),
     staleTime: 30_000,
   }),
-  detail: (id: string) => ({
+  detail: (id: string) => queryOptions({
     queryKey: orderKeys.detail(id),
-    queryFn: () => fetchOrder(id),
+    queryFn: () => fetchOrder(getApi(), id),
     staleTime: 60_000,
   }),
 };
@@ -149,13 +148,16 @@ Because all features use the same entity query keys, a mutation in one feature c
 ```ts
 // features/orders/model/useCreateOrder.ts
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useApi } from '@/shared/api/context';
 import { createOrder } from '../api/ordersApi';
 import { orderKeys } from '@/entities/order/api/ordersQueries';
+import type { CreateOrderPayload } from '../api/ordersApi';
 
 export function useCreateOrder() {
+  const { api } = useApi();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: createOrder,
+    mutationFn: (payload: CreateOrderPayload) => createOrder(api, payload),
     onSuccess: () => {
       // Uses entity keys — invalidates for ALL features using order lists
       queryClient.invalidateQueries({ queryKey: orderKeys.lists() });

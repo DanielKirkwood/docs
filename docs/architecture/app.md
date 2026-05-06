@@ -21,14 +21,20 @@ Sets up global providers and the router. Nothing else.
 import { QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { RouterProvider } from 'react-router-dom';
+import { initApi } from '@/shared/api/client';
+import { ApiContextProvider } from '@/shared/api/context';
 import { queryClient } from './queryClient';
 import { router } from './router';
 
-export function App() {
+export function App({ api }: { api: ApiMCA }) {
+  initApi(api);
+
   return (
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} fallbackElement={<AppLoadingSpinner />} />
-      <ReactQueryDevtools />
+      <ApiContextProvider api={api}>
+        <RouterProvider router={router} fallbackElement={<AppLoadingSpinner />} />
+        <ReactQueryDevtools />
+      </ApiContextProvider>
     </QueryClientProvider>
   );
 }

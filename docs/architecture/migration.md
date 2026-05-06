@@ -174,11 +174,17 @@ export type OrderStatus = 'pending' | 'processing' | 'shipped' | 'cancelled';
 
 ```ts
 // entities/order/api/ordersApi.ts
-import { apiGet } from '@/shared/api/client';
+import { apiClient } from '@/shared/api/client';
+import type { ApiMCA } from '@barclays/mca-api-mca';
 import type { Order } from '../model/types';
 
-export const fetchOrders = () => apiGet<Order[]>('/api/orders');
-export const fetchOrder = (id: string) => apiGet<Order>(`/api/orders/${id}`);
+export async function fetchOrders(api: ApiMCA): Promise<Order[]> {
+  return apiClient<Order[]>(api, 'getOrders');
+}
+
+export async function fetchOrder(api: ApiMCA, id: string): Promise<Order> {
+  return apiClient<Order>(api, 'getOrder', { params: { id } });
+}
 ```
 
 ```ts
@@ -195,6 +201,23 @@ export const orderKeys = {
 export const orderQueries = {
   list: () => ({ queryKey: orderKeys.lists(), queryFn: fetchOrders }),
   detail: (id: string) => ({ queryKey: orderKeys.detail(id), queryFn: () => fetchOrder(id) }),
+};
+```
+
+```ts
+// entities/order/api/ordersQueries.ts (continued)
+import { queryOptions } from '@tanstack/react-query';
+import { getApi } from '@/shared/api/client';
+
+export const orderQueries = {
+  list: () => queryOptions({
+    queryKey: orderKeys.lists(),
+    queryFn: () => fetchOrders(getApi()),
+  }),
+  detail: (id: string) => queryOptions({
+    queryKey: orderKeys.detail(id),
+    queryFn: () => fetchOrder(getApi(), id),
+  }),
 };
 ```
 
@@ -267,13 +290,16 @@ export function OrderListPage() {
 ```ts
 // features/orders/model/useCreateOrder.ts
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useApi } from '@/shared/api/context';
 import { orderKeys } from '@/entities/order';
 import { createOrder } from '../api/ordersApi';
+import type { CreateOrderPayload } from '../model/types';
 
 export function useCreateOrder() {
+  const { api } = useApi();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: createOrder,
+    mutationFn: (payload: CreateOrderPayload) => createOrder(api, payload),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: orderKeys.lists() }),
   });
 }

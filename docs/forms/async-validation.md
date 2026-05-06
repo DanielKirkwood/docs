@@ -22,24 +22,31 @@ The check function lives in the slice's `api/` folder alongside other API functi
 
 ```ts
 // features/accounts/api/accountsApi.ts
-export async function checkUsernameAvailable(username: string): Promise<boolean> {
-  const res = await fetch(`/api/accounts/check-username?username=${encodeURIComponent(username)}`);
-  if (!res.ok) throw new Error('Could not validate username');
-  const { available } = await res.json();
+import { apiClient } from '@/shared/api/client';
+import type { ApiMCA } from '@barclays/mca-api-mca';
+
+export async function checkUsernameAvailable(api: ApiMCA, username: string): Promise<boolean> {
+  const { available } = await apiClient<{ available: boolean }>(
+    api,
+    'checkUsernameAvailable',
+    { params: { username } }
+  );
   return available;
 }
 ```
 
 ### Step 2 — Apply the validate rule to the field
 
-Pass `validate` directly to the field's `register` call or to the `rules` prop of a controlled component. The function receives the current field value and must return `true` (valid) or an error string:
+The validate callback closes over `api` from `useApi()` in the form component. Pass `validate` directly to the field's `register` call or to the `rules` prop of a controlled component:
 
 ```tsx
+const { api } = useApi();
+
 <input
   {...form.register('username', {
     validate: async (value) => {
       if (!value) return true; // let the required rule handle empty values
-      const available = await checkUsernameAvailable(value);
+      const available = await checkUsernameAvailable(api, value);
       return available || 'This username is already taken';
     },
   })}
@@ -49,6 +56,8 @@ Pass `validate` directly to the field's `register` call or to the `rules` prop o
 For a controlled `FormField` component:
 
 ```tsx
+const { api } = useApi();
+
 <FormField
   name="username"
   label="Username"
@@ -56,7 +65,7 @@ For a controlled `FormField` component:
   rules={{
     validate: async (value) => {
       if (!value) return true;
-      const available = await checkUsernameAvailable(value);
+      const available = await checkUsernameAvailable(api, value);
       return available || 'This username is already taken';
     },
   }}
